@@ -5,23 +5,19 @@ export interface LoginRequest {
   password: string;
 }
 
-export interface LoginResponse {
-  token: string;
-  tipoToken?: string;
-  expiresIn?: number;
-}
-
 export interface UsuarioActual {
+  token: string;
+  tipoToken: string;
   id: number;
   username: string;
-  nombre: string;
-  apellidos: string;
+  nombreCompleto: string;
   email: string;
   rol: RolUsuario;
   idDepartamento: number | null;
   nombreDepartamento: string | null;
-  activo: boolean;
 }
+
+export type LoginResponse = UsuarioActual;
 
 export interface ApiErrorPayload {
   timestamp?: string;

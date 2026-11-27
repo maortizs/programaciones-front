@@ -9,11 +9,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@primeuix/themes": "^3.1.1",
     "axios": "^1.21.1",
+    "bootstrap": "^5.3.9",
+    "bootstrap-icons": "^1.13.2",
     "pinia": "^4.1.0",
-    "primeicons": "^8.0.2",
-    "primevue": "^5.0.6",
     "quill": "^2.0.2",
     "vue": "^3.5.46",
     "vue-router": "^5.5.3"
