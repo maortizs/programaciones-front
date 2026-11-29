@@ -1,6 +1,119 @@
+:root {
+  /* Paleta corporativa IES Clara del Rey */
+  --cdr-verde-principal: #114c41;
+  --cdr-verde-principal-rgb: 17, 76, 65;
+  --cdr-verde-secundario: #2e655a;
+  --cdr-verde-secundario-rgb: 46, 101, 90;
+  --cdr-amarillo: #f4b400;
+  --cdr-amarillo-rgb: 244, 180, 0;
+  --cdr-amarillo-oscuro: #d99b00;
+  --cdr-crema: #e8e7dc;
+  --cdr-blanco-roto: #f5f5f2;
+  --cdr-texto: #183a3a;
+
+  /* Adaptación de variables globales de Bootstrap 5 */
+  --bs-primary: var(--cdr-verde-principal);
+  --bs-primary-rgb: var(--cdr-verde-principal-rgb);
+  --bs-body-bg: var(--cdr-blanco-roto);
+  --bs-body-color: var(--cdr-texto);
+  --bs-link-color: var(--cdr-verde-principal);
+  --bs-link-color-rgb: var(--cdr-verde-principal-rgb);
+  --bs-link-hover-color: var(--cdr-verde-secundario);
+  --bs-link-hover-color-rgb: var(--cdr-verde-secundario-rgb);
+  --bs-border-color: #dcdbd0;
+}
+
 html,
 body {
   min-height: 100vh;
-  background-color: #f8fafc;
-  color: #1e293b;
+  background-color: var(--cdr-blanco-roto);
+  color: var(--cdr-texto);
+}
+
+/* Botones primarios en verde corporativo */
+.btn-primary {
+  --bs-btn-color: #ffffff;
+  --bs-btn-bg: var(--cdr-verde-principal);
+  --bs-btn-border-color: var(--cdr-verde-principal);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: var(--cdr-verde-secundario);
+  --bs-btn-hover-border-color: var(--cdr-verde-secundario);
+  --bs-btn-focus-shadow-rgb: var(--cdr-verde-principal-rgb);
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: #0c3830;
+  --bs-btn-active-border-color: #0c3830;
+  --bs-btn-disabled-color: #ffffff;
+  --bs-btn-disabled-bg: var(--cdr-verde-principal);
+  --bs-btn-disabled-border-color: var(--cdr-verde-principal);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--cdr-verde-principal);
+  --bs-btn-border-color: var(--cdr-verde-principal);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: var(--cdr-verde-principal);
+  --bs-btn-hover-border-color: var(--cdr-verde-principal);
+  --bs-btn-focus-shadow-rgb: var(--cdr-verde-principal-rgb);
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: var(--cdr-verde-secundario);
+  --bs-btn-active-border-color: var(--cdr-verde-secundario);
+  --bs-btn-disabled-color: var(--cdr-verde-principal);
+  --bs-btn-disabled-border-color: var(--cdr-verde-principal);
+}
+
+/* Botón de acento amarillo corporativo */
+.btn-accent {
+  --bs-btn-color: var(--cdr-texto);
+  --bs-btn-bg: var(--cdr-amarillo);
+  --bs-btn-border-color: var(--cdr-amarillo);
+  --bs-btn-hover-color: var(--cdr-texto);
+  --bs-btn-hover-bg: var(--cdr-amarillo-oscuro);
+  --bs-btn-hover-border-color: var(--cdr-amarillo-oscuro);
+  --bs-btn-focus-shadow-rgb: var(--cdr-amarillo-rgb);
+  --bs-btn-active-color: var(--cdr-texto);
+  --bs-btn-active-bg: #c28a00;
+  --bs-btn-active-border-color: #c28a00;
+  font-weight: 600;
+}
+
+/* Estados activos y focos de formularios */
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--cdr-verde-secundario);
+  box-shadow: 0 0 0 0.25rem rgba(17, 76, 65, 0.18);
+}
+
+.form-check-input:checked {
+  background-color: var(--cdr-verde-principal);
+  border-color: var(--cdr-verde-principal);
+}
+
+.nav-pills .nav-link.active,
+.nav-pills .show > .nav-link {
+  background-color: var(--cdr-verde-principal);
+}
+
+.nav-tabs .nav-link {
+  color: var(--cdr-texto);
+}
+
+.nav-tabs .nav-link.active {
+  color: var(--cdr-verde-principal);
+  font-weight: 600;
+  border-bottom-color: var(--cdr-verde-principal);
+}
+
+/* Utilidades de superficie corporativa */
+.bg-cdr-crema {
+  background-color: var(--cdr-crema) !important;
+}
+
+.badge-cdr-primary {
+  background-color: var(--cdr-verde-principal);
+  color: #ffffff;
+}
+
+.badge-cdr-accent {
+  background-color: var(--cdr-amarillo);
+  color: var(--cdr-texto);
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
+import logoCentro from '../assets/logo-claradelrey.svg';
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -14,9 +15,16 @@ async function salir(): Promise<void> {
 <template>
   <div class="d-flex min-vh-100">
     <aside class="sidebar d-flex flex-column flex-shrink-0 text-white">
-      <div class="sidebar-brand d-flex align-items-center gap-2 px-3 fw-bold">
-        <i class="bi bi-book-half text-info fs-5"></i>
-        <span>Programaciones FP</span>
+      <div class="sidebar-brand bg-white d-flex align-items-center justify-content-center px-3">
+        <img
+          :src="logoCentro"
+          alt="IES Clara del Rey FP"
+          class="sidebar-logo"
+        />
+      </div>
+
+      <div class="px-3 pt-3 pb-1">
+        <span class="sidebar-section-title text-uppercase">Gestión Didáctica</span>
       </div>
 
       <nav class="nav flex-column p-2 gap-1">
@@ -39,23 +47,23 @@ async function salir(): Promise<void> {
 
     <div class="flex-grow-1 d-flex flex-column min-w-0">
       <header class="topbar bg-white border-bottom px-4 d-flex align-items-center justify-content-between gap-3">
-        <div class="text-secondary fw-semibold small">
+        <div class="fw-semibold small">
           <template v-if="authStore.usuario?.nombreDepartamento">
-            <i class="bi bi-building me-1"></i>
+            <i class="bi bi-building text-primary me-1"></i>
             {{ authStore.usuario.nombreDepartamento }}
           </template>
           <template v-else>
-            <i class="bi bi-shield-lock me-1"></i>
+            <i class="bi bi-shield-lock text-primary me-1"></i>
             Administración Global
           </template>
         </div>
 
         <div class="d-flex align-items-center gap-2">
-          <span class="small fw-medium text-dark">{{ authStore.nombreCompleto }}</span>
+          <span class="small fw-medium">{{ authStore.nombreCompleto }}</span>
           <span
             :class="[
               'badge',
-              authStore.esAdmin ? 'text-bg-warning' : 'text-bg-primary',
+              authStore.esAdmin ? 'badge-cdr-accent' : 'badge-cdr-primary',
             ]"
           >
             {{ authStore.usuario?.rol }}
@@ -80,32 +88,47 @@ async function salir(): Promise<void> {
 
 <style scoped>
 .sidebar {
-  width: 240px;
-  background-color: #0f172a;
+  width: 250px;
+  background-color: var(--cdr-verde-principal);
 }
 
 .sidebar-brand {
   height: 60px;
-  border-bottom: 1px solid #1e293b;
-  font-size: 1.05rem;
+  border-bottom: 1px solid #dcdbd0;
+  border-right: 1px solid #dcdbd0;
+}
+
+.sidebar-logo {
+  max-width: 100%;
+  height: 36px;
+  object-fit: contain;
+}
+
+.sidebar-section-title {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.65);
 }
 
 .sidebar-link {
-  color: #cbd5e1;
+  color: rgba(255, 255, 255, 0.88);
   border-radius: 0.5rem;
   padding: 0.65rem 0.9rem;
   font-size: 0.925rem;
   font-weight: 500;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .sidebar-link:hover {
-  background-color: #1e293b;
+  background-color: var(--cdr-verde-secundario);
   color: #ffffff;
 }
 
 .sidebar-link.active {
-  background-color: #0d6efd;
-  color: #ffffff;
+  background-color: var(--cdr-amarillo);
+  color: var(--cdr-texto);
+  font-weight: 600;
 }
 
 .topbar {

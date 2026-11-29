@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
+import logoCentro from '../assets/logo-claradelrey.svg';
 
 const router = useRouter();
 const route = useRoute();
@@ -40,12 +41,16 @@ async function manejarLogin(): Promise<void> {
 
 <template>
   <div class="login-page d-flex align-items-center justify-content-center min-vh-100 p-3">
-    <div class="card shadow-sm border-0 login-card">
+    <div class="card shadow-sm login-card">
       <div class="card-body p-4 p-sm-5">
         <div class="text-center mb-4">
-          <i class="bi bi-book-half text-primary fs-1 d-block mb-2"></i>
-          <h1 class="h4 fw-bold text-dark mb-1">Programaciones FP</h1>
-          <p class="text-muted small mb-0">IES Clara del Rey · Gestión Didáctica</p>
+          <img
+            :src="logoCentro"
+            alt="IES Clara del Rey FP"
+            class="login-logo mb-3"
+          />
+          <h1 class="h5 fw-bold mb-1">Programaciones Didácticas</h1>
+          <p class="text-muted small mb-0">Acceso al panel de gestión docente</p>
         </div>
 
         <form @submit.prevent="manejarLogin">
@@ -109,12 +114,20 @@ async function manejarLogin(): Promise<void> {
 
 <style scoped>
 .login-page {
-  background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+  background: linear-gradient(145deg, var(--cdr-blanco-roto) 0%, var(--cdr-crema) 100%);
 }
 
 .login-card {
   width: 100%;
-  max-width: 410px;
+  max-width: 420px;
   border-radius: 0.75rem;
+  border: 1px solid var(--cdr-crema);
+  border-top: 4px solid var(--cdr-verde-principal);
+}
+
+.login-logo {
+  max-width: 100%;
+  height: 46px;
+  object-fit: contain;
 }
 </style>
