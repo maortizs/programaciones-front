@@ -21,7 +21,7 @@ http.interceptors.request.use((config) => {
 
 http.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<ApiErrorPayload>) => {
+  async (error: AxiosError<ApiErrorPayload | Blob>) => {
     const status = error.response?.status;
 
     if (status === 401 && !error.config?.url?.includes('/auth/login')) {
@@ -31,8 +31,21 @@ http.interceptors.response.use(
       }
     }
 
+    let payload = error.response?.data;
+    if (payload instanceof Blob) {
+      try {
+        const texto = await payload.text();
+        payload = JSON.parse(texto) as ApiErrorPayload;
+      } catch {
+        // Si la respuesta binaria no es JSON, se mantiene el mensaje por defecto
+      }
+    }
+
+    const mensajeServidor =
+      payload && !(payload instanceof Blob) ? payload.message : undefined;
+
     const mensaje =
-      error.response?.data?.message ||
+      mensajeServidor ||
       (status === 403
         ? 'No tienes permisos suficientes para realizar esta operación.'
         : 'Error de comunicación con el servidor.');
