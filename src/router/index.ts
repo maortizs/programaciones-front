@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 import MainLayout from '../layouts/MainLayout.vue';
 import LoginView from '../views/LoginView.vue';
+import ProgramacionEditorView from '../views/ProgramacionEditorView.vue';
 import ProgramacionesListView from '../views/ProgramacionesListView.vue';
 import UsuariosView from '../views/UsuariosView.vue';
 
@@ -26,6 +27,11 @@ const router = createRouter({
           path: 'programaciones',
           name: 'programaciones',
           component: ProgramacionesListView,
+        },
+        {
+          path: 'programaciones/:id',
+          name: 'programacion-editor',
+          component: ProgramacionEditorView,
         },
         {
           path: 'usuarios',

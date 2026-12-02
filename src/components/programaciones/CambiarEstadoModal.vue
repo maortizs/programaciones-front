@@ -10,7 +10,7 @@ import type {
 import { obtenerTransicionesPermitidas } from '../../utils/programacionPermisos';
 
 const props = defineProps<{
-  programacion: ProgramacionResumen;
+  programacion: ProgramacionResumen | ProgramacionDetalle;
 }>();
 
 const emit = defineEmits<{

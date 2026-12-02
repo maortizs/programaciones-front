@@ -1,120 +1,135 @@
 import axios from 'axios';
-import { http as api } from './http';
 import type {
-  ProgramacionClonar,
-  ProgramacionCreate,
+  ProgramacionClonarPayload,
+  ProgramacionCreatePayload,
   ProgramacionDetalle,
-  ProgramacionEstado,
+  ProgramacionEstadoPayload,
   ProgramacionFiltros,
+  ProgramacionRecursoSavePayload,
   ProgramacionResumen,
+  ProgramacionUpdatePayload,
+  TextoRanuraSavePayload,
 } from '../types/programaciones';
+import { http } from './http';
 
-export function extraerMensajeErrorApi(
-  error: unknown,
-  fallback = 'Ha ocurrido un error inesperado al comunicarse con el servidor.',
-): string {
-  if (axios.isAxiosError(error)) {
-    const data = error.response?.data as
-      | { message?: string; mensaje?: string; error?: string; detail?: string }
-      | string
-      | undefined;
-
-    if (typeof data === 'string' && data.trim()) {
-      return data;
-    }
-    if (data && typeof data === 'object') {
-      return data.message || data.mensaje || data.detail || data.error || fallback;
-    }
-  }
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-  return fallback;
-}
-
-function limpiarFiltros(filtros?: ProgramacionFiltros): Record<string, string | number> | undefined {
-  if (!filtros) return undefined;
-  const params: Record<string, string | number> = {};
-
-  if (filtros.cursoAcademico?.trim()) params.cursoAcademico = filtros.cursoAcademico.trim();
-  if (filtros.idDepartamento) params.idDepartamento = filtros.idDepartamento;
-  if (filtros.idCiclo) params.idCiclo = filtros.idCiclo;
-  if (filtros.idModulo) params.idModulo = filtros.idModulo;
-  if (filtros.estado?.trim()) params.estado = filtros.estado.trim();
-
-  return Object.keys(params).length > 0 ? params : undefined;
-}
-
-function extraerNombreArchivo(contentDisposition: string | undefined, porDefecto: string): string {
-  if (!contentDisposition) return porDefecto;
-
-  const utf8Match = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
-  if (utf8Match?.[1]) {
-    return decodeURIComponent(utf8Match[1]);
-  }
-
-  const asciiMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
-  if (asciiMatch?.[1]) {
-    return asciiMatch[1];
-  }
-
-  return porDefecto;
-}
-
-async function descargarDocumento(url: string, nombrePorDefecto: string): Promise<void> {
-  const response = await api.get<Blob>(url, { responseType: 'blob' });
-  const nombreArchivo = extraerNombreArchivo(
-    response.headers['content-disposition'],
-    nombrePorDefecto,
-  );
-
-  const blobUrl = window.URL.createObjectURL(response.data);
+function dispararDescargaBlob(blob: Blob, nombreArchivo: string): void {
+  const url = window.URL.createObjectURL(blob);
   const enlace = document.createElement('a');
-  enlace.href = blobUrl;
+  enlace.href = url;
   enlace.download = nombreArchivo;
   document.body.appendChild(enlace);
   enlace.click();
   enlace.remove();
-  window.URL.revokeObjectURL(blobUrl);
+  window.URL.revokeObjectURL(url);
+}
+
+export function extraerMensajeErrorApi(error: unknown, respaldo: string): string {
+  if (error instanceof Error && error.message.trim()) {
+    return error.message;
+  }
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data as { message?: string } | undefined;
+    if (data?.message) {
+      return data.message;
+    }
+  }
+  return respaldo;
 }
 
 export const programacionesApi = {
-  async listar(filtros?: ProgramacionFiltros): Promise<ProgramacionResumen[]> {
-    const { data } = await api.get<ProgramacionResumen[]>('/programaciones', {
-      params: limpiarFiltros(filtros),
-    });
+  async listar(filtros: ProgramacionFiltros = {}): Promise<ProgramacionResumen[]> {
+    const params: Record<string, string | number> = {};
+    if (filtros.cursoAcademico?.trim()) {
+      params.cursoAcademico = filtros.cursoAcademico.trim();
+    }
+    if (filtros.idDepartamento) {
+      params.idDepartamento = filtros.idDepartamento;
+    }
+    if (filtros.idCiclo) {
+      params.idCiclo = filtros.idCiclo;
+    }
+    if (filtros.idModulo) {
+      params.idModulo = filtros.idModulo;
+    }
+    if (filtros.estado) {
+      params.estado = filtros.estado;
+    }
+
+    const { data } = await http.get<ProgramacionResumen[]>('/programaciones', { params });
     return data;
   },
 
   async obtenerDetalle(id: number): Promise<ProgramacionDetalle> {
-    const { data } = await api.get<ProgramacionDetalle>(`/programaciones/${id}`);
+    const { data } = await http.get<ProgramacionDetalle>(`/programaciones/${id}`);
     return data;
   },
 
-  async crear(payload: ProgramacionCreate): Promise<ProgramacionDetalle> {
-    const { data } = await api.post<ProgramacionDetalle>('/programaciones', payload);
+  async crear(payload: ProgramacionCreatePayload): Promise<ProgramacionDetalle> {
+    const { data } = await http.post<ProgramacionDetalle>('/programaciones', payload);
     return data;
   },
 
-  async cambiarEstado(id: number, payload: ProgramacionEstado): Promise<ProgramacionDetalle> {
-    const { data } = await api.patch<ProgramacionDetalle>(`/programaciones/${id}/estado`, payload);
+  async actualizar(id: number, payload: ProgramacionUpdatePayload): Promise<ProgramacionDetalle> {
+    const { data } = await http.put<ProgramacionDetalle>(`/programaciones/${id}`, payload);
     return data;
   },
 
-  async clonar(id: number, payload: ProgramacionClonar): Promise<ProgramacionDetalle> {
-    const { data } = await api.post<ProgramacionDetalle>(`/programaciones/${id}/clonar`, payload);
+  async guardarRanuras(
+    id: number,
+    textos: TextoRanuraSavePayload[],
+  ): Promise<ProgramacionDetalle> {
+    const { data } = await http.put<ProgramacionDetalle>(
+      `/programaciones/${id}/ranuras`,
+      textos,
+    );
+    return data;
+  },
+
+  async guardarRecursos(
+    id: number,
+    recursos: ProgramacionRecursoSavePayload[],
+  ): Promise<ProgramacionDetalle> {
+    const { data } = await http.put<ProgramacionDetalle>(
+      `/programaciones/${id}/recursos`,
+      recursos,
+    );
+    return data;
+  },
+
+  async cambiarEstado(
+    id: number,
+    payload: ProgramacionEstadoPayload,
+  ): Promise<ProgramacionDetalle> {
+    const { data } = await http.patch<ProgramacionDetalle>(
+      `/programaciones/${id}/estado`,
+      payload,
+    );
+    return data;
+  },
+
+  async clonar(id: number, payload: ProgramacionClonarPayload): Promise<ProgramacionDetalle> {
+    const { data } = await http.post<ProgramacionDetalle>(
+      `/programaciones/${id}/clonar`,
+      payload,
+    );
     return data;
   },
 
   async eliminar(id: number): Promise<void> {
-    await api.delete(`/programaciones/${id}`);
+    await http.delete(`/programaciones/${id}`);
   },
 
-  async descargarDocxOficial(id: number, nombreFallback = `programacion-${id}.docx`): Promise<void> {
-    await descargarDocumento(`/programaciones/${id}/export/docx`, nombreFallback);
+  async descargarDocxOficial(id: number, nombreArchivo = `programacion-${id}.docx`): Promise<void> {
+    const { data } = await http.get<Blob>(`/programaciones/${id}/export/docx`, {
+      responseType: 'blob',
+    });
+    dispararDescargaBlob(data, nombreArchivo);
   },
 
-  async descargarDocxBorrador(id: number, nombreFallback = `borrador-${id}.docx`): Promise<void> {
-    await descargarDocumento(`/programaciones/${id}/export/docx/borrador`, nombreFallback);
+  async descargarDocxBorrador(id: number, nombreArchivo = `borrador-${id}.docx`): Promise<void> {
+    const { data } = await http.get<Blob>(`/programaciones/${id}/export/docx/borrador`, {
+      responseType: 'blob',
+    });
+    dispararDescargaBlob(data, nombreArchivo);
   },
 };

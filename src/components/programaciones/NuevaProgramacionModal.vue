@@ -169,15 +169,21 @@ watch(
 
     cargandoModulos.value = true;
     try {
-      const listas = await Promise.all(nuevosCiclos.map((idCiclo) => catalogosApi.listarModulos(idCiclo)));
-      const mapaUnicos = new Map<number, ModuloResumenCatalogo>();
-      for (const lista of listas) {
-        for (const mod of lista) {
-          mapaUnicos.set(mod.id, mod);
+      const listas = await Promise.all(
+        nuevosCiclos.map((idCiclo) => catalogosApi.listarModulos(idCiclo)),
+      );
+      const conjuntosRestantes = listas
+        .slice(1)
+        .map((lista) => new Set(lista.map((mod) => mod.id)));
+
+      const mapaComunes = new Map<number, ModuloResumenCatalogo>();
+      for (const mod of listas[0] ?? []) {
+        if (conjuntosRestantes.every((idsCiclo) => idsCiclo.has(mod.id))) {
+          mapaComunes.set(mod.id, mod);
         }
       }
 
-      const ordenados = Array.from(mapaUnicos.values()).sort(
+      const ordenados = Array.from(mapaComunes.values()).sort(
         (a, b) => a.curso - b.curso || a.codigo.localeCompare(b.codigo),
       );
       modulosDisponibles.value = ordenados;
@@ -194,7 +200,10 @@ watch(
       });
       modulosForm.value = actualizado;
     } catch (err) {
-      error.value = extraerMensajeErrorApi(err, 'Error al cargar los módulos de los ciclos seleccionados.');
+      error.value = extraerMensajeErrorApi(
+        err,
+        'Error al cargar los módulos de los ciclos seleccionados.',
+      );
     } finally {
       cargandoModulos.value = false;
     }
@@ -440,12 +449,21 @@ onMounted(cargarDatosIniciales);
 
               <div class="col-12">
                 <label class="form-label small fw-semibold">Módulos profesionales incluidos</label>
+                <div v-if="form.idsCiclos.length > 1" class="form-text small mt-0 mb-2">
+                  Al seleccionar varios ciclos se muestran únicamente los módulos comunes a todos ellos.
+                </div>
                 <div v-if="cargandoModulos" class="small text-muted">Cargando módulos...</div>
                 <div
-                  v-else-if="modulosDisponibles.length === 0"
+                  v-else-if="form.idsCiclos.length === 0"
                   class="small text-muted border rounded p-2 bg-light"
                 >
                   Marca al menos un ciclo formativo para seleccionar sus módulos profesionales.
+                </div>
+                <div
+                  v-else-if="modulosDisponibles.length === 0"
+                  class="small text-warning-emphasis border border-warning rounded p-2 bg-warning-subtle"
+                >
+                  Los ciclos formativos seleccionados no tienen módulos profesionales en común.
                 </div>
                 <div v-else class="table-responsive border rounded">
                   <table class="table table-sm align-middle mb-0">

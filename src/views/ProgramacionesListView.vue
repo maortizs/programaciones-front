@@ -88,29 +88,63 @@ async function cargarCatalogosFiltro(): Promise<void> {
   }
 }
 
+async function recargarModulosFiltro(): Promise<void> {
+  try {
+    if (filtros.idCiclo) {
+      modulos.value = await catalogosApi.listarModulos(filtros.idCiclo);
+      return;
+    }
+
+    if (filtros.idDepartamento) {
+      if (ciclos.value.length === 0) {
+        modulos.value = [];
+        return;
+      }
+      const listas = await Promise.all(
+        ciclos.value.map((ciclo) => catalogosApi.listarModulos(ciclo.id)),
+      );
+      const mapaUnicos = new Map<number, ModuloResumenCatalogo>();
+      for (const lista of listas) {
+        for (const mod of lista) {
+          mapaUnicos.set(mod.id, mod);
+        }
+      }
+      modulos.value = Array.from(mapaUnicos.values()).sort(
+        (a, b) => a.codigo.localeCompare(b.codigo) || a.nombre.localeCompare(b.nombre),
+      );
+      return;
+    }
+
+    modulos.value = await catalogosApi.listarModulos();
+  } catch {
+    // Ignorado si falla la recarga auxiliar
+  }
+}
+
 watch(
   () => filtros.idDepartamento,
   async (nuevoDept) => {
-    filtros.idCiclo = undefined;
     filtros.idModulo = undefined;
     try {
       ciclos.value = await catalogosApi.listarCiclos(nuevoDept);
-      modulos.value = await catalogosApi.listarModulos();
     } catch {
-      // Ignorado si falla la recarga auxiliar
+      ciclos.value = [];
+    }
+
+    if (filtros.idCiclo !== undefined) {
+      filtros.idCiclo = undefined;
+    } else {
+      await recargarModulosFiltro();
     }
   },
 );
 
 watch(
   () => filtros.idCiclo,
-  async (nuevoCiclo) => {
+  async (nuevoCiclo, anteriorCiclo) => {
+    if (nuevoCiclo === anteriorCiclo) return;
     filtros.idModulo = undefined;
-    try {
-      modulos.value = await catalogosApi.listarModulos(nuevoCiclo);
-    } catch {
-      // Ignorado si falla la recarga auxiliar
-    }
+    await recargarModulosFiltro();
   },
 );
 
