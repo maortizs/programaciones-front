@@ -4,7 +4,10 @@ import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { extraerMensajeErrorApi, programacionesApi } from '../api/programaciones';
 import CambiarEstadoModal from '../components/programaciones/CambiarEstadoModal.vue';
 import TabDatosGenerales from '../components/programaciones/editor/TabDatosGenerales.vue';
+import TabPonderaciones from '../components/programaciones/editor/TabPonderaciones.vue';
 import TabRanuras from '../components/programaciones/editor/TabRanuras.vue';
+import TabRecursos from '../components/programaciones/editor/TabRecursos.vue';
+import TabUnidades from '../components/programaciones/editor/TabUnidades.vue';
 import { useAuthStore } from '../stores/auth';
 import type { EstadoProgramacion, ProgramacionDetalle } from '../types/programaciones';
 import {
@@ -375,12 +378,27 @@ onBeforeUnmount(() => {
         @cambio-pendiente="(pendiente) => (hayCambiosSinGuardar = pendiente)"
       />
 
-      <div v-else class="card border-0 shadow-sm">
-        <div class="card-body text-center py-5 text-muted small">
-          <i class="bi bi-tools fs-2 d-block mb-2"></i>
-          Esta sección se habilitará en el siguiente paso incremental del editor.
-        </div>
-      </div>
+      <TabRecursos
+        v-else-if="pestanaActiva === 'recursos'"
+        :programacion="programacion"
+        :solo-lectura="!esEditable"
+        @actualizada="onProgramacionActualizada"
+        @cambio-pendiente="(pendiente) => (hayCambiosSinGuardar = pendiente)"
+      />
+
+      <TabPonderaciones
+        v-else-if="pestanaActiva === 'ponderaciones'"
+        :programacion="programacion"
+        :solo-lectura="!esEditable"
+        @cambio-pendiente="(pendiente) => (hayCambiosSinGuardar = pendiente)"
+      />
+
+      <TabUnidades
+        v-else-if="pestanaActiva === 'unidades'"
+        :programacion="programacion"
+        :solo-lectura="!esEditable"
+        @cambio-pendiente="(pendiente) => (hayCambiosSinGuardar = pendiente)"
+      />
 
       <!-- Modal cambio de estado -->
       <CambiarEstadoModal

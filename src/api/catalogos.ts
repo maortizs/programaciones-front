@@ -5,7 +5,10 @@ import type {
   GradoCatalogo,
   ModuloResumenCatalogo,
   OpcionCatalogo,
-  PoliticaEvaluacionCatalogo,
+  PoliticaRedondeoCatalogo,
+  RecursoCatalogo,
+  InstrumentoCatalogo,
+  ModuloDetalleCatalogo
 } from '../types/catalogos';
 
 export const catalogosApi = {
@@ -36,8 +39,8 @@ export const catalogosApi = {
     return data;
   },
 
-  async listarPoliticasEvaluacion(): Promise<PoliticaEvaluacionCatalogo[]> {
-    const { data } = await api.get<PoliticaEvaluacionCatalogo[]>('/catalogos/politicas-evaluacion');
+  async listarPoliticasRedondeo(): Promise<PoliticaRedondeoCatalogo[]> {
+    const { data } = await api.get<PoliticaRedondeoCatalogo[]>('/catalogos/politicas-redondeo');
     return data;
   },
 
@@ -57,6 +60,28 @@ export const catalogosApi = {
     const { data } = await api.get<ModuloResumenCatalogo[]>('/catalogos/modulos', {
       params: idCiclo ? { idCiclo } : undefined,
     });
+    return data;
+  },
+
+  async listarRecursos(soloGenericos?: boolean): Promise<RecursoCatalogo[]> {
+    const { data } = await api.get<RecursoCatalogo[]>('/catalogos/recursos', {
+      params: soloGenericos !== undefined ? { soloGenericos } : undefined,
+    });
+    return data;
+  },
+
+  async obtenerModuloDetalle(id: number): Promise<ModuloDetalleCatalogo> {
+    const { data } = await api.get<ModuloDetalleCatalogo>(`/catalogos/modulos/${id}`);
+    return data;
+  },
+
+  async listarInstrumentosEvaluacion(): Promise<InstrumentoCatalogo[]> {
+    const { data } = await api.get<InstrumentoCatalogo[]>('/catalogos/instrumentos-evaluacion');
+    return data;
+  },
+
+  async listarInstrumentosCalificacion(): Promise<InstrumentoCatalogo[]> {
+    const { data } = await api.get<InstrumentoCatalogo[]>('/catalogos/instrumentos-calificacion');
     return data;
   },
 };

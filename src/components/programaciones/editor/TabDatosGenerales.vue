@@ -6,6 +6,7 @@ import type {
   CicloCatalogo,
   ModuloResumenCatalogo,
   OpcionCatalogo,
+  PoliticaRedondeoCatalogo,
 } from '../../../types/catalogos';
 import type {
   ProgramacionDetalle,
@@ -36,7 +37,7 @@ const error = ref<string | null>(null);
 const mensajeExito = ref<string | null>(null);
 
 const modalidades = ref<OpcionCatalogo[]>([]);
-const politicasEvaluacion = ref<OpcionCatalogo[]>([]);
+const politicasRedondeo = ref<PoliticaRedondeoCatalogo[]>([]);
 const regimenes = ref<OpcionCatalogo[]>([]);
 const ciclosDepartamento = ref<CicloCatalogo[]>([]);
 const modulosComunes = ref<ModuloResumenCatalogo[]>([]);
@@ -46,7 +47,15 @@ const form = reactive({
   cursoAcademico: '',
   curso: 1,
   idModalidad: 0,
-  idPoliticaEvaluacion: 0,
+  idPoliticaRedondeoRa: 0,
+  decimalesRa: null as number | null,
+  idPoliticaRedondeoModulo: 0,
+  decimalesModulo: null as number | null,
+  exigeMinimoTodosRa: true,
+  notaMinimaSuperacionRa: 5,
+  notaMaximaSiFallaRa: 4 as number | null,
+  guardaRaOrdinaria: true,
+  guardaRaExtraordinaria: true,
   fechaAprobacion: '',
   fechaRevision: '',
   nombreArchivo: '',
@@ -57,6 +66,51 @@ const form = reactive({
 const modulosForm = ref<Record<number, ModuloEditorForm>>({});
 const inicializandoFormulario = ref(false);
 const snapshotGuardado = ref('');
+
+const politicaRaSeleccionada = computed(
+  () => politicasRedondeo.value.find((p) => p.id === form.idPoliticaRedondeoRa) ?? null,
+);
+
+const politicaModuloSeleccionada = computed(
+  () => politicasRedondeo.value.find((p) => p.id === form.idPoliticaRedondeoModulo) ?? null,
+);
+
+watch(politicaRaSeleccionada, (pol) => {
+  if (!pol || inicializandoFormulario.value) return;
+  if (pol.requiereDecimales && (form.decimalesRa === null || form.decimalesRa === undefined)) {
+    form.decimalesRa = 2;
+  } else if (!pol.requiereDecimales) {
+    form.decimalesRa = null;
+  }
+});
+
+watch(politicaModuloSeleccionada, (pol) => {
+  if (!pol || inicializandoFormulario.value) return;
+  if (pol.requiereDecimales && (form.decimalesModulo === null || form.decimalesModulo === undefined)) {
+    form.decimalesModulo = 2;
+  } else if (!pol.requiereDecimales) {
+    form.decimalesModulo = null;
+  }
+});
+
+watch(
+  () => form.exigeMinimoTodosRa,
+  (exige) => {
+    if (inicializandoFormulario.value) return;
+    if (exige && (form.notaMaximaSiFallaRa === null || form.notaMaximaSiFallaRa === undefined)) {
+      form.notaMaximaSiFallaRa = 4;
+    } else if (!exige) {
+      form.notaMaximaSiFallaRa = null;
+    }
+  },
+);
+
+function normalizarNumeroSerializacion(valor: number | null | undefined): number | null {
+  if (valor === null || valor === undefined || (valor as unknown) === '' || Number.isNaN(Number(valor))) {
+    return null;
+  }
+  return Math.round(Number(valor) * 100) / 100;
+}
 
 function serializarEstadoActual(): string {
   const modulosActivos = Object.entries(modulosForm.value)
@@ -80,7 +134,17 @@ function serializarEstadoActual(): string {
     cursoAcademico: form.cursoAcademico.trim(),
     curso: Number(form.curso),
     idModalidad: form.idModalidad,
-    idPoliticaEvaluacion: form.idPoliticaEvaluacion,
+    idPoliticaRedondeoRa: form.idPoliticaRedondeoRa,
+    decimalesRa: normalizarNumeroSerializacion(form.decimalesRa),
+    idPoliticaRedondeoModulo: form.idPoliticaRedondeoModulo,
+    decimalesModulo: normalizarNumeroSerializacion(form.decimalesModulo),
+    exigeMinimoTodosRa: Boolean(form.exigeMinimoTodosRa),
+    notaMinimaSuperacionRa: normalizarNumeroSerializacion(form.notaMinimaSuperacionRa),
+    notaMaximaSiFallaRa: form.exigeMinimoTodosRa
+      ? normalizarNumeroSerializacion(form.notaMaximaSiFallaRa)
+      : null,
+    guardaRaOrdinaria: Boolean(form.guardaRaOrdinaria),
+    guardaRaExtraordinaria: Boolean(form.guardaRaExtraordinaria),
     fechaAprobacion: form.fechaAprobacion || null,
     fechaRevision: form.fechaRevision || null,
     nombreArchivo: form.nombreArchivo.trim() || null,
@@ -112,7 +176,18 @@ function sincronizarDesdeProgramacion(prog: ProgramacionDetalle): void {
   form.cursoAcademico = prog.cursoAcademico;
   form.curso = prog.curso;
   form.idModalidad = prog.idModalidad;
-  form.idPoliticaEvaluacion = prog.idPoliticaEvaluacion;
+  form.idPoliticaRedondeoRa = prog.idPoliticaRedondeoRa;
+  form.decimalesRa = prog.decimalesRa ?? null;
+  form.idPoliticaRedondeoModulo = prog.idPoliticaRedondeoModulo;
+  form.decimalesModulo = prog.decimalesModulo ?? null;
+  form.exigeMinimoTodosRa = Boolean(prog.exigeMinimoTodosRa);
+  form.notaMinimaSuperacionRa = Number(prog.notaMinimaSuperacionRa);
+  form.notaMaximaSiFallaRa =
+    prog.notaMaximaSiFallaRa !== null && prog.notaMaximaSiFallaRa !== undefined
+      ? Number(prog.notaMaximaSiFallaRa)
+      : null;
+  form.guardaRaOrdinaria = Boolean(prog.guardaRaOrdinaria);
+  form.guardaRaExtraordinaria = Boolean(prog.guardaRaExtraordinaria);
   form.fechaAprobacion = prog.fechaAprobacion ?? '';
   form.fechaRevision = prog.fechaRevision ?? '';
   form.nombreArchivo = prog.nombreArchivo ?? '';
@@ -229,13 +304,13 @@ onMounted(async () => {
   try {
     const [listaModalidades, listaPoliticas, listaRegimenes, listaCiclos] = await Promise.all([
       catalogosApi.listarModalidades(),
-      catalogosApi.listarPoliticasEvaluacion(),
+      catalogosApi.listarPoliticasRedondeo(),
       catalogosApi.listarRegimenes(),
       catalogosApi.listarCiclos(props.programacion.idDepartamento),
     ]);
 
     modalidades.value = listaModalidades;
-    politicasEvaluacion.value = listaPoliticas;
+    politicasRedondeo.value = listaPoliticas;
     regimenes.value = listaRegimenes;
     ciclosDepartamento.value = listaCiclos;
 
@@ -260,9 +335,45 @@ function validarFormulario(): string | null {
   if (!form.idModalidad) {
     return 'Debe seleccionar una modalidad.';
   }
-  if (!form.idPoliticaEvaluacion) {
-    return 'Debe seleccionar una política de evaluación.';
+  if (!form.idPoliticaRedondeoRa || !form.idPoliticaRedondeoModulo) {
+    return 'Debe seleccionar las políticas de redondeo para los RAs y el módulo.';
   }
+
+  if (politicaRaSeleccionada.value?.requiereDecimales) {
+    const decRa = Number(form.decimalesRa);
+    if (!Number.isInteger(decRa) || decRa < 1 || decRa > 4) {
+      return 'Indica entre 1 y 4 decimales para el redondeo de los RAs.';
+    }
+  }
+
+  if (politicaModuloSeleccionada.value?.requiereDecimales) {
+    const decMod = Number(form.decimalesModulo);
+    if (!Number.isInteger(decMod) || decMod < 1 || decMod > 4) {
+      return 'Indica entre 1 y 4 decimales para el redondeo del módulo.';
+    }
+  }
+
+  const notaMin = Number(form.notaMinimaSuperacionRa);
+  if (Number.isNaN(notaMin) || notaMin < 1 || notaMin > 10) {
+    return 'La nota mínima de superación de RA debe estar entre 1,00 y 10,00.';
+  }
+
+  if (form.exigeMinimoTodosRa) {
+    const notaMax = Number(form.notaMaximaSiFallaRa);
+    if (
+      form.notaMaximaSiFallaRa === null ||
+      (form.notaMaximaSiFallaRa as unknown) === '' ||
+      Number.isNaN(notaMax) ||
+      notaMax < 0 ||
+      notaMax > 10
+    ) {
+      return 'Indica una nota máxima válida (entre 0,00 y 10,00) si falla algún RA.';
+    }
+    if (notaMax >= notaMin) {
+      return 'La nota máxima del módulo si falla algún RA debe ser inferior a la nota mínima de superación.';
+    }
+  }
+
   if (form.idsCiclos.length === 0) {
     return 'Debe marcar al menos un ciclo formativo.';
   }
@@ -298,6 +409,19 @@ function validarFormulario(): string | null {
   return null;
 }
 
+function descartarCambios(): void {
+  if (props.soloLectura || !hayCambios.value) return;
+  const confirmar = window.confirm(
+    '¿Seguro que deseas descartar los cambios realizados en los datos generales y recuperar los valores guardados?',
+  );
+  if (!confirmar) return;
+
+  error.value = null;
+  mensajeExito.value = null;
+  sincronizarDesdeProgramacion(props.programacion);
+  void cargarModulosParaCiclos(form.idsCiclos);
+}
+
 async function guardarCambios(): Promise<void> {
   if (props.soloLectura) return;
 
@@ -309,6 +433,19 @@ async function guardarCambios(): Promise<void> {
     error.value = errorValidacion;
     return;
   }
+
+  const decimalesRaPayload = politicaRaSeleccionada.value?.requiereDecimales
+    ? Number(form.decimalesRa)
+    : null;
+
+  const decimalesModuloPayload = politicaModuloSeleccionada.value?.requiereDecimales
+    ? Number(form.decimalesModulo)
+    : null;
+
+  const notaMinPayload = Math.round(Number(form.notaMinimaSuperacionRa) * 100) / 100;
+  const notaMaxFallaPayload = form.exigeMinimoTodosRa
+    ? Math.round(Number(form.notaMaximaSiFallaRa) * 100) / 100
+    : null;
 
   const modulosPayload: ProgramacionModuloSavePayload[] = modulosComunes.value
     .filter((mod) => modulosForm.value[mod.id]?.seleccionado)
@@ -332,7 +469,15 @@ async function guardarCambios(): Promise<void> {
   try {
     const actualizada = await programacionesApi.actualizar(props.programacion.id, {
       idModalidad: form.idModalidad,
-      idPoliticaEvaluacion: form.idPoliticaEvaluacion,
+      idPoliticaRedondeoRa: form.idPoliticaRedondeoRa,
+      decimalesRa: decimalesRaPayload,
+      idPoliticaRedondeoModulo: form.idPoliticaRedondeoModulo,
+      decimalesModulo: decimalesModuloPayload,
+      exigeMinimoTodosRa: form.exigeMinimoTodosRa,
+      notaMinimaSuperacionRa: notaMinPayload,
+      notaMaximaSiFallaRa: notaMaxFallaPayload,
+      guardaRaOrdinaria: form.guardaRaOrdinaria,
+      guardaRaExtraordinaria: form.guardaRaExtraordinaria,
       titulo: form.titulo.trim(),
       cursoAcademico: form.cursoAcademico.trim(),
       curso: Number(form.curso),
@@ -344,7 +489,7 @@ async function guardarCambios(): Promise<void> {
       modulos: modulosPayload,
     });
 
-    snapshotGuardado.value = serializarEstadoActual();
+    sincronizarDesdeProgramacion(actualizada);
     emit('cambioPendiente', false);
     mensajeExito.value = 'Datos generales guardados correctamente.';
     emit('actualizada', actualizada);
@@ -440,25 +585,11 @@ async function guardarCambios(): Promise<void> {
             </select>
           </div>
 
-          <div class="col-12 col-md-6">
+          <div class="col-12 col-md-4">
             <label class="form-label small fw-semibold">Modalidad *</label>
             <select v-model="form.idModalidad" class="form-select" :disabled="soloLectura" required>
               <option v-for="mod in modalidades" :key="mod.id" :value="mod.id">
                 {{ mod.nombre }}
-              </option>
-            </select>
-          </div>
-
-          <div class="col-12 col-md-6">
-            <label class="form-label small fw-semibold">Política de evaluación *</label>
-            <select
-              v-model="form.idPoliticaEvaluacion"
-              class="form-select"
-              :disabled="soloLectura"
-              required
-            >
-              <option v-for="pol in politicasEvaluacion" :key="pol.id" :value="pol.id">
-                {{ pol.nombre }}
               </option>
             </select>
           </div>
@@ -483,7 +614,7 @@ async function guardarCambios(): Promise<void> {
             />
           </div>
 
-          <div class="col-12 col-md-4">
+          <div class="col-12">
             <label class="form-label small fw-semibold">Nombre de archivo Word (opcional)</label>
             <input
               v-model="form.nombreArchivo"
@@ -492,6 +623,149 @@ async function guardarCambios(): Promise<void> {
               placeholder="Ej. PD_DAM1_PROG_2627.docx"
               :disabled="soloLectura"
             />
+          </div>
+
+          <!-- Políticas de redondeo y criterios de calificación -->
+          <div class="col-12">
+            <div class="border rounded p-3 bg-light">
+              <div class="small fw-bold text-primary mb-2">
+                <i class="bi bi-sliders me-1"></i>
+                Políticas de redondeo y criterios de calificación
+              </div>
+
+              <div class="row g-2 mb-3">
+                <div :class="politicaRaSeleccionada?.requiereDecimales ? 'col-8 col-md-4' : 'col-12 col-md-6'">
+                  <label class="form-label small fw-semibold mb-1">Redondeo en RAs *</label>
+                  <select
+                    v-model="form.idPoliticaRedondeoRa"
+                    class="form-select form-select-sm"
+                    :disabled="soloLectura"
+                    required
+                  >
+                    <option v-for="pol in politicasRedondeo" :key="pol.id" :value="pol.id">
+                      {{ pol.nombre }}
+                    </option>
+                  </select>
+                </div>
+
+                <div v-if="politicaRaSeleccionada?.requiereDecimales" class="col-4 col-md-2">
+                  <label class="form-label small fw-semibold mb-1">Dec. RA *</label>
+                  <input
+                    v-model.number="form.decimalesRa"
+                    type="number"
+                    min="1"
+                    max="4"
+                    step="1"
+                    class="form-control form-control-sm"
+                    :disabled="soloLectura"
+                    required
+                  />
+                </div>
+
+                <div :class="politicaModuloSeleccionada?.requiereDecimales ? 'col-8 col-md-4' : 'col-12 col-md-6'">
+                  <label class="form-label small fw-semibold mb-1">Redondeo en Módulo *</label>
+                  <select
+                    v-model="form.idPoliticaRedondeoModulo"
+                    class="form-select form-select-sm"
+                    :disabled="soloLectura"
+                    required
+                  >
+                    <option v-for="pol in politicasRedondeo" :key="pol.id" :value="pol.id">
+                      {{ pol.nombre }}
+                    </option>
+                  </select>
+                </div>
+
+                <div v-if="politicaModuloSeleccionada?.requiereDecimales" class="col-4 col-md-2">
+                  <label class="form-label small fw-semibold mb-1">Dec. Mód. *</label>
+                  <input
+                    v-model.number="form.decimalesModulo"
+                    type="number"
+                    min="1"
+                    max="4"
+                    step="1"
+                    class="form-control form-control-sm"
+                    :disabled="soloLectura"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="row g-2 align-items-end mb-2">
+                <div class="col-12 col-md-6">
+                  <div class="form-check form-switch mb-1">
+                    <input
+                      id="edit-exige-todos-ra"
+                      v-model="form.exigeMinimoTodosRa"
+                      class="form-check-input"
+                      type="checkbox"
+                      :disabled="soloLectura"
+                    />
+                    <label class="form-check-label small fw-semibold" for="edit-exige-todos-ra">
+                      Exige superar todos los RAs para aprobar el módulo
+                    </label>
+                  </div>
+                </div>
+
+                <div class="col-6 col-md-3">
+                  <label class="form-label small fw-semibold mb-1">Nota mínima RA *</label>
+                  <input
+                    v-model.number="form.notaMinimaSuperacionRa"
+                    type="number"
+                    min="1"
+                    max="10"
+                    step="0.01"
+                    class="form-control form-control-sm"
+                    :disabled="soloLectura"
+                    required
+                  />
+                </div>
+
+                <div class="col-6 col-md-3">
+                  <label class="form-label small fw-semibold mb-1">
+                    Tope si falla RA {{ form.exigeMinimoTodosRa ? '*' : '' }}
+                  </label>
+                  <input
+                    v-model.number="form.notaMaximaSiFallaRa"
+                    type="number"
+                    min="0"
+                    max="10"
+                    step="0.01"
+                    class="form-control form-control-sm"
+                    :disabled="soloLectura || !form.exigeMinimoTodosRa"
+                    :required="form.exigeMinimoTodosRa"
+                  />
+                </div>
+              </div>
+
+              <div class="d-flex flex-wrap gap-4 pt-1">
+                <div class="form-check form-switch mb-0">
+                  <input
+                    id="edit-guarda-ord"
+                    v-model="form.guardaRaOrdinaria"
+                    class="form-check-input"
+                    type="checkbox"
+                    :disabled="soloLectura"
+                  />
+                  <label class="form-check-label small" for="edit-guarda-ord">
+                    Conservar RAs superados en ordinaria
+                  </label>
+                </div>
+
+                <div class="form-check form-switch mb-0">
+                  <input
+                    id="edit-guarda-ext"
+                    v-model="form.guardaRaExtraordinaria"
+                    class="form-check-input"
+                    type="checkbox"
+                    :disabled="soloLectura"
+                  />
+                  <label class="form-check-label small" for="edit-guarda-ext">
+                    Conservar RAs superados en extraordinaria
+                  </label>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- Regímenes y Ciclos -->
@@ -648,6 +922,16 @@ async function guardarCambios(): Promise<void> {
           v-if="!soloLectura"
           class="d-flex justify-content-end gap-2 pt-3 mt-4 border-top"
         >
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            :disabled="guardando || !hayCambios"
+            @click="descartarCambios"
+          >
+            <i class="bi bi-arrow-counterclockwise me-1"></i>
+            Descartar cambios
+          </button>
+
           <button type="submit" class="btn btn-primary btn-sm" :disabled="guardando">
             <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>
             <i v-else class="bi bi-floppy me-1"></i>

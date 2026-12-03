@@ -8,7 +8,7 @@ import type {
   CicloCatalogo,
   ModuloResumenCatalogo,
   OpcionCatalogo,
-  PoliticaEvaluacionCatalogo,
+  PoliticaRedondeoCatalogo,
 } from '../../types/catalogos';
 import type { ProgramacionDetalle, ProgramacionModuloSave } from '../../types/programaciones';
 
@@ -29,7 +29,7 @@ const centros = ref<CentroCatalogo[]>([]);
 const departamentos = ref<OpcionCatalogo[]>([]);
 const modalidades = ref<OpcionCatalogo[]>([]);
 const regimenes = ref<OpcionCatalogo[]>([]);
-const politicas = ref<PoliticaEvaluacionCatalogo[]>([]);
+const politicasRedondeo = ref<PoliticaRedondeoCatalogo[]>([]);
 const ciclosDisponibles = ref<CicloCatalogo[]>([]);
 const modulosDisponibles = ref<ModuloResumenCatalogo[]>([]);
 
@@ -46,7 +46,15 @@ const form = reactive({
   idCentro: null as number | null,
   idDepartamento: null as number | null,
   idModalidad: null as number | null,
-  idPoliticaEvaluacion: null as number | null,
+  idPoliticaRedondeoRa: null as number | null,
+  decimalesRa: 2 as number | null,
+  idPoliticaRedondeoModulo: null as number | null,
+  decimalesModulo: null as number | null,
+  exigeMinimoTodosRa: true,
+  notaMinimaSuperacionRa: 5,
+  notaMaximaSiFallaRa: 4 as number | null,
+  guardaRaOrdinaria: true,
+  guardaRaExtraordinaria: true,
   titulo: '',
   cursoAcademico: calcularCursoAcademicoActual(),
   curso: 1,
@@ -61,6 +69,47 @@ const idDepartamentoUsuario = computed<number | null>(() => {
   const usuario = authStore.usuario as { idDepartamento?: number; deptId?: number } | null;
   return usuario?.idDepartamento ?? usuario?.deptId ?? null;
 });
+
+const politicaRaSeleccionada = computed(
+  () => politicasRedondeo.value.find((p) => p.id === form.idPoliticaRedondeoRa) ?? null,
+);
+
+const politicaModuloSeleccionada = computed(
+  () => politicasRedondeo.value.find((p) => p.id === form.idPoliticaRedondeoModulo) ?? null,
+);
+
+watch(
+  () => politicaRaSeleccionada.value?.requiereDecimales,
+  (requiere) => {
+    if (requiere && (form.decimalesRa === null || form.decimalesRa === undefined)) {
+      form.decimalesRa = 2;
+    } else if (!requiere) {
+      form.decimalesRa = null;
+    }
+  },
+);
+
+watch(
+  () => politicaModuloSeleccionada.value?.requiereDecimales,
+  (requiere) => {
+    if (requiere && (form.decimalesModulo === null || form.decimalesModulo === undefined)) {
+      form.decimalesModulo = 2;
+    } else if (!requiere) {
+      form.decimalesModulo = null;
+    }
+  },
+);
+
+watch(
+  () => form.exigeMinimoTodosRa,
+  (exige) => {
+    if (exige && (form.notaMaximaSiFallaRa === null || form.notaMaximaSiFallaRa === undefined)) {
+      form.notaMaximaSiFallaRa = 4;
+    } else if (!exige) {
+      form.notaMaximaSiFallaRa = null;
+    }
+  },
+);
 
 function calcularCursoAcademicoActual(): string {
   const hoy = new Date();
@@ -79,25 +128,32 @@ async function cargarDatosIniciales(): Promise<void> {
       catalogosApi.listarCentros(),
       catalogosApi.listarModalidades(),
       catalogosApi.listarRegimenes(),
-      catalogosApi.listarPoliticasEvaluacion(),
+      catalogosApi.listarPoliticasRedondeo(),
     ]);
 
     centros.value = listaCentros;
     modalidades.value = listaModalidades;
     regimenes.value = listaRegimenes;
-    politicas.value = listaPoliticas;
+    politicasRedondeo.value = listaPoliticas;
 
     if (listaCentros.length > 0) {
-      form.idCentro = listaCentros[0].id;
+      form.idCentro = listaCentros[0]!.id;
     }
     if (listaModalidades.length > 0) {
-      form.idModalidad = listaModalidades[0].id;
+      form.idModalidad = listaModalidades[0]!.id;
     }
     if (listaPoliticas.length > 0) {
-      form.idPoliticaEvaluacion = listaPoliticas[0].id;
+      const sinRedondeo = listaPoliticas.find((p) => p.codigo === 'SIN_REDONDEO') ?? listaPoliticas[0]!;
+      const redondeo05 = listaPoliticas.find((p) => p.codigo === 'REDONDEO_05') ?? listaPoliticas[0]!;
+
+      form.idPoliticaRedondeoRa = sinRedondeo.id;
+      form.decimalesRa = sinRedondeo.requiereDecimales ? 2 : null;
+
+      form.idPoliticaRedondeoModulo = redondeo05.id;
+      form.decimalesModulo = redondeo05.requiereDecimales ? 2 : null;
     }
     if (listaRegimenes.length > 0) {
-      form.idsRegimenes = [listaRegimenes[0].id];
+      form.idsRegimenes = [listaRegimenes[0]!.id];
     }
   } catch (err) {
     error.value = extraerMensajeErrorApi(err, 'No se pudieron cargar los catálogos maestros.');
@@ -126,10 +182,10 @@ watch(
           );
           if (coincidente) form.idDepartamento = coincidente.id;
         } else if (listaDepts.length === 1) {
-          form.idDepartamento = listaDepts[0].id;
+          form.idDepartamento = listaDepts[0]!.id;
         }
       } else if (listaDepts.length === 1) {
-        form.idDepartamento = listaDepts[0].id;
+        form.idDepartamento = listaDepts[0]!.id;
       }
     } catch (err) {
       error.value = extraerMensajeErrorApi(err, 'Error al cargar los departamentos del centro.');
@@ -218,26 +274,82 @@ const otrosModulosDisponibles = computed(() =>
   modulosDisponibles.value.filter((m) => m.curso !== form.curso),
 );
 
+async function mostrarErrorFormulario(mensaje: string): Promise<void> {
+  error.value = mensaje;
+  await nextTick();
+  modalBodyRef.value?.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 async function guardar(): Promise<void> {
   error.value = null;
 
-  if (!form.idCentro || !form.idDepartamento || !form.idModalidad || !form.idPoliticaEvaluacion) {
-    error.value = 'Completa todos los campos obligatorios de contexto académico.';
-    await nextTick();
-    modalBodyRef.value?.scrollTo({ top: 0, behavior: 'smooth' });
+  if (
+    !form.idCentro ||
+    !form.idDepartamento ||
+    !form.idModalidad ||
+    !form.idPoliticaRedondeoRa ||
+    !form.idPoliticaRedondeoModulo
+  ) {
+    await mostrarErrorFormulario('Completa todos los campos obligatorios de contexto académico.');
     return;
   }
   if (!form.titulo.trim() || !form.cursoAcademico.trim()) {
-    error.value = 'El título y el curso académico son obligatorios.';
-    await nextTick();
-    modalBodyRef.value?.scrollTo({ top: 0, behavior: 'smooth' });
+    await mostrarErrorFormulario('El título y el curso académico son obligatorios.');
     return;
+  }
+
+  let decimalesRaPayload: number | null = null;
+  if (politicaRaSeleccionada.value?.requiereDecimales) {
+    const dec = Number(form.decimalesRa);
+    if (!Number.isInteger(dec) || dec < 1 || dec > 4) {
+      await mostrarErrorFormulario('Indica entre 1 y 4 decimales para el redondeo de los RAs.');
+      return;
+    }
+    decimalesRaPayload = dec;
+  }
+
+  let decimalesModuloPayload: number | null = null;
+  if (politicaModuloSeleccionada.value?.requiereDecimales) {
+    const dec = Number(form.decimalesModulo);
+    if (!Number.isInteger(dec) || dec < 1 || dec > 4) {
+      await mostrarErrorFormulario('Indica entre 1 y 4 decimales para el redondeo del módulo.');
+      return;
+    }
+    decimalesModuloPayload = dec;
+  }
+
+  const notaMin = Number(form.notaMinimaSuperacionRa);
+  if (Number.isNaN(notaMin) || notaMin < 1 || notaMin > 10) {
+    await mostrarErrorFormulario('La nota mínima de superación de RA debe estar entre 1,00 y 10,00.');
+    return;
+  }
+
+  let notaMaxFallaPayload: number | null = null;
+  if (form.exigeMinimoTodosRa) {
+    const notaMax = Number(form.notaMaximaSiFallaRa);
+    if (
+      form.notaMaximaSiFallaRa === null ||
+      (form.notaMaximaSiFallaRa as unknown) === '' ||
+      Number.isNaN(notaMax) ||
+      notaMax < 0 ||
+      notaMax > 10
+    ) {
+      await mostrarErrorFormulario('Indica una nota máxima válida (entre 0,00 y 10,00) si falla algún RA.');
+      return;
+    }
+    if (notaMax >= notaMin) {
+      await mostrarErrorFormulario(
+        'La nota máxima del módulo si falla algún RA debe ser inferior a la nota mínima de superación.',
+      );
+      return;
+    }
+    notaMaxFallaPayload = Math.round(notaMax * 100) / 100;
   }
 
   const modulosSeleccionados: ProgramacionModuloSave[] = modulosDisponibles.value
     .filter((m) => modulosForm.value[m.id]?.seleccionado)
     .map((m, index) => {
-      const datos = modulosForm.value[m.id];
+      const datos = modulosForm.value[m.id]!;
       return {
         idModulo: m.id,
         orden: datos.orden && datos.orden >= 1 ? datos.orden : index + 1,
@@ -259,7 +371,15 @@ async function guardar(): Promise<void> {
       idCentro: form.idCentro,
       idDepartamento: form.idDepartamento,
       idModalidad: form.idModalidad,
-      idPoliticaEvaluacion: form.idPoliticaEvaluacion,
+      idPoliticaRedondeoRa: form.idPoliticaRedondeoRa,
+      decimalesRa: decimalesRaPayload,
+      idPoliticaRedondeoModulo: form.idPoliticaRedondeoModulo,
+      decimalesModulo: decimalesModuloPayload,
+      exigeMinimoTodosRa: form.exigeMinimoTodosRa,
+      notaMinimaSuperacionRa: Math.round(notaMin * 100) / 100,
+      notaMaximaSiFallaRa: notaMaxFallaPayload,
+      guardaRaOrdinaria: form.guardaRaOrdinaria,
+      guardaRaExtraordinaria: form.guardaRaExtraordinaria,
       titulo: form.titulo.trim(),
       cursoAcademico: form.cursoAcademico.trim(),
       curso: form.curso,
@@ -270,9 +390,7 @@ async function guardar(): Promise<void> {
     });
     emit('creada', creada);
   } catch (err) {
-    error.value = extraerMensajeErrorApi(err, 'No se pudo crear la programación.');
-    await nextTick();
-    modalBodyRef.value?.scrollTo({ top: 0, behavior: 'smooth' });
+    await mostrarErrorFormulario(extraerMensajeErrorApi(err, 'No se pudo crear la programación.'));
   } finally {
     guardando.value = false;
   }
@@ -388,17 +506,7 @@ onMounted(cargarDatosIniciales);
                 />
               </div>
 
-              <div class="col-12 col-md-6">
-                <label class="form-label small fw-semibold">Política de evaluación *</label>
-                <select v-model="form.idPoliticaEvaluacion" class="form-select" required>
-                  <option :value="null" disabled>Selecciona política...</option>
-                  <option v-for="pol in politicas" :key="pol.id" :value="pol.id">
-                    {{ pol.nombre }}
-                  </option>
-                </select>
-              </div>
-
-              <div class="col-12 col-md-6">
+              <div class="col-12">
                 <label class="form-label small fw-semibold">Régimen / Turno</label>
                 <div class="border rounded p-2 bg-light d-flex flex-wrap gap-3">
                   <div v-for="reg in regimenes" :key="reg.id" class="form-check mb-0">
@@ -412,6 +520,135 @@ onMounted(cargarDatosIniciales);
                     <label class="form-check-label small" :for="`reg-${reg.id}`">
                       {{ reg.nombre }}
                     </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bloque: Políticas de redondeo y criterios de calificación -->
+              <div class="col-12">
+                <div class="border rounded p-3 bg-light">
+                  <div class="small fw-bold text-primary mb-2">
+                    <i class="bi bi-sliders me-1"></i>
+                    Políticas de redondeo y criterios de calificación
+                  </div>
+
+                  <div class="row g-2 mb-3">
+                    <div :class="politicaRaSeleccionada?.requiereDecimales ? 'col-8 col-md-4' : 'col-12 col-md-6'">
+                      <label class="form-label small fw-semibold mb-1">Redondeo en RAs *</label>
+                      <select v-model="form.idPoliticaRedondeoRa" class="form-select form-select-sm" required>
+                        <option :value="null" disabled>Selecciona...</option>
+                        <option v-for="pol in politicasRedondeo" :key="pol.id" :value="pol.id">
+                          {{ pol.nombre }}
+                        </option>
+                      </select>
+                    </div>
+
+                    <div v-if="politicaRaSeleccionada?.requiereDecimales" class="col-4 col-md-2">
+                      <label class="form-label small fw-semibold mb-1">Dec. RA *</label>
+                      <input
+                        v-model.number="form.decimalesRa"
+                        type="number"
+                        min="1"
+                        max="4"
+                        step="1"
+                        class="form-control form-control-sm"
+                        required
+                      />
+                    </div>
+
+                    <div :class="politicaModuloSeleccionada?.requiereDecimales ? 'col-8 col-md-4' : 'col-12 col-md-6'">
+                      <label class="form-label small fw-semibold mb-1">Redondeo en Módulo *</label>
+                      <select v-model="form.idPoliticaRedondeoModulo" class="form-select form-select-sm" required>
+                        <option :value="null" disabled>Selecciona...</option>
+                        <option v-for="pol in politicasRedondeo" :key="pol.id" :value="pol.id">
+                          {{ pol.nombre }}
+                        </option>
+                      </select>
+                    </div>
+
+                    <div v-if="politicaModuloSeleccionada?.requiereDecimales" class="col-4 col-md-2">
+                      <label class="form-label small fw-semibold mb-1">Dec. Mód. *</label>
+                      <input
+                        v-model.number="form.decimalesModulo"
+                        type="number"
+                        min="1"
+                        max="4"
+                        step="1"
+                        class="form-control form-control-sm"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div class="row g-2 align-items-end mb-2">
+                    <div class="col-12 col-md-6">
+                      <div class="form-check form-switch mb-1">
+                        <input
+                          id="modal-exige-todos-ra"
+                          v-model="form.exigeMinimoTodosRa"
+                          class="form-check-input"
+                          type="checkbox"
+                        />
+                        <label class="form-check-label small fw-semibold" for="modal-exige-todos-ra">
+                          Exige superar todos los RAs para aprobar el módulo
+                        </label>
+                      </div>
+                    </div>
+
+                    <div class="col-6 col-md-3">
+                      <label class="form-label small fw-semibold mb-1">Nota mínima RA *</label>
+                      <input
+                        v-model.number="form.notaMinimaSuperacionRa"
+                        type="number"
+                        min="1"
+                        max="10"
+                        step="0.01"
+                        class="form-control form-control-sm"
+                        required
+                      />
+                    </div>
+
+                    <div class="col-6 col-md-3">
+                      <label class="form-label small fw-semibold mb-1">
+                        Tope si falla RA {{ form.exigeMinimoTodosRa ? '*' : '' }}
+                      </label>
+                      <input
+                        v-model.number="form.notaMaximaSiFallaRa"
+                        type="number"
+                        min="0"
+                        max="10"
+                        step="0.01"
+                        class="form-control form-control-sm"
+                        :disabled="!form.exigeMinimoTodosRa"
+                        :required="form.exigeMinimoTodosRa"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="d-flex flex-wrap gap-4 pt-1">
+                    <div class="form-check form-switch mb-0">
+                      <input
+                        id="modal-guarda-ord"
+                        v-model="form.guardaRaOrdinaria"
+                        class="form-check-input"
+                        type="checkbox"
+                      />
+                      <label class="form-check-label small" for="modal-guarda-ord">
+                        Conservar RAs superados en ordinaria
+                      </label>
+                    </div>
+
+                    <div class="form-check form-switch mb-0">
+                      <input
+                        id="modal-guarda-ext"
+                        v-model="form.guardaRaExtraordinaria"
+                        class="form-check-input"
+                        type="checkbox"
+                      />
+                      <label class="form-check-label small" for="modal-guarda-ext">
+                        Conservar RAs superados en extraordinaria
+                      </label>
+                    </div>
                   </div>
                 </div>
               </div>

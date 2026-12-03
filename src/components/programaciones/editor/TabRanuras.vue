@@ -98,6 +98,18 @@ function sincronizarDesdeProgramacion(prog: ProgramacionDetalle): void {
   snapshotGuardado.value = serializarEstadoActual();
 }
 
+function descartarCambios(): void {
+  if (props.soloLectura || !hayCambios.value) return;
+  const confirmar = window.confirm(
+    '¿Seguro que deseas descartar los cambios realizados en los apartados textuales y recuperar los valores guardados?',
+  );
+  if (!confirmar) return;
+
+  error.value = null;
+  mensajeExito.value = null;
+  sincronizarDesdeProgramacion(props.programacion);
+}
+
 watch(
   () => props.programacion,
   (nuevaProg) => {
@@ -262,6 +274,16 @@ async function guardarRanuras(): Promise<void> {
             >
               <i class="bi bi-magic me-1"></i>
               Rellenar vacíos por defecto ({{ resumenEstado.vaciasConDefecto }})
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-sm"
+              :disabled="guardando || !hayCambios"
+              @click="descartarCambios"
+            >
+              <i class="bi bi-arrow-counterclockwise me-1"></i>
+              Descartar cambios
             </button>
 
             <button
@@ -484,7 +506,17 @@ async function guardarRanuras(): Promise<void> {
       </div>
 
       <div v-if="!soloLectura" class="card border-0 shadow-sm mb-3">
-        <div class="card-body p-3 d-flex justify-content-end">
+        <div class="card-body p-3 d-flex justify-content-end flex-wrap gap-2">
+          <button
+              type="button"
+              class="btn btn-outline-secondary btn-sm"
+              :disabled="guardando || !hayCambios"
+              @click="descartarCambios"
+            >
+              <i class="bi bi-arrow-counterclockwise me-1"></i>
+              Descartar cambios
+          </button>
+          
           <button type="submit" class="btn btn-primary btn-sm" :disabled="guardando">
             <span v-if="guardando" class="spinner-border spinner-border-sm me-1"></span>
             <i v-else class="bi bi-floppy me-1"></i>

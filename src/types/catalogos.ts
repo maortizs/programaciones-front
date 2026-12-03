@@ -17,17 +17,13 @@ export interface GradoCatalogo {
   siglas?: string;
 }
 
-export interface PoliticaEvaluacionCatalogo {
+export interface PoliticaRedondeoCatalogo {
   id: number;
+  codigo: string;
   nombre: string;
-  reglaRedondeoRa: string;
-  decimalesRa: number;
-  reglaRedondeoModulo: string;
-  exigeMinimoTodosRa: boolean;
-  notaMinimaSuperacionRa: number | null;
-  notaMaximaSiFallaRa: number | null;
-  guardaRaOrdinaria: boolean;
-  guardaRaExtraordinaria: boolean;
+  descripcion: string | null;
+  requiereDecimales: boolean;
+  orden: number;
 }
 
 export interface CicloCatalogo {
@@ -59,4 +55,50 @@ export interface ModuloResumenCatalogo {
   variante: string | null;
   creditosEcts: number | null;
   ponderacionPersonalizable: boolean;
+}
+
+export interface RecursoCatalogo {
+  id: number;
+  tipo: string;
+  nombre: string;
+  descripcion: string | null;
+  esGenerico: boolean;
+}
+
+export interface CriterioEvaluacionCatalogo {
+  id: number;
+  codigo: string;
+  descripcion: string;
+  orden: number;
+  ponderacion: number | null;
+}
+
+export interface ResultadoAprendizajeCatalogo {
+  id: number;
+  codigo: string;
+  descripcion: string;
+  orden: number;
+  ponderacion: number | null;
+  afectaPrl: boolean;
+  criteriosEvaluacion?: CriterioEvaluacionCatalogo[];
+  criterios?: CriterioEvaluacionCatalogo[];
+}
+
+export interface ModuloDetalleCatalogo {
+  id: number;
+  codigo: string;
+  nombre: string;
+  curso: number;
+  horasTotales: number | null;
+  variante: string | null;
+  creditosEcts: number | null;
+  ponderacionPersonalizable: boolean;
+  ciclos: CicloBasico[];
+  resultadosAprendizaje: ResultadoAprendizajeCatalogo[];
+}
+
+export interface InstrumentoCatalogo {
+  id: number;
+  nombre: string;
+  descripcion: string | null;
 }

@@ -6,9 +6,17 @@ import type {
   ProgramacionEstadoPayload,
   ProgramacionFiltros,
   ProgramacionRecursoSavePayload,
+  ProgramacionRecursoCreatePayload,
   ProgramacionResumen,
   ProgramacionUpdatePayload,
+  PonderacionModulo,
+  RaPonderacionUpdatePayload,
   TextoRanuraSavePayload,
+  ContenidoNodoSavePayload,
+  UnidadDidacticaDetalle,
+  UnidadDidacticaResumen,
+  UnidadDidacticaSavePayload,
+  UnidadInstrumentoSavePayload,
 } from '../types/programaciones';
 import { http } from './http';
 
@@ -96,6 +104,17 @@ export const programacionesApi = {
     return data;
   },
 
+  async crearRecursoEspecifico(
+    id: number,
+    payload: ProgramacionRecursoCreatePayload,
+  ): Promise<ProgramacionDetalle> {
+    const { data } = await http.post<ProgramacionDetalle>(
+      `/programaciones/${id}/recursos`,
+      payload,
+    );
+    return data;
+  },
+
   async cambiarEstado(
     id: number,
     payload: ProgramacionEstadoPayload,
@@ -131,5 +150,109 @@ export const programacionesApi = {
       responseType: 'blob',
     });
     dispararDescargaBlob(data, nombreArchivo);
+  },
+
+  async obtenerPonderacionesModulo(
+    idProgramacion: number,
+    idModulo: number,
+  ): Promise<PonderacionModulo> {
+    const { data } = await http.get<PonderacionModulo>(
+      `/programaciones/${idProgramacion}/modulos/${idModulo}/ponderaciones`,
+    );
+    return data;
+  },
+
+  async guardarPonderacionesModulo(
+    idProgramacion: number,
+    idModulo: number,
+    actualizaciones: RaPonderacionUpdatePayload[],
+  ): Promise<PonderacionModulo> {
+    const { data } = await http.put<PonderacionModulo>(
+      `/programaciones/${idProgramacion}/modulos/${idModulo}/ponderaciones`,
+      actualizaciones,
+    );
+    return data;
+  },
+
+  async restaurarPonderacionesModulo(
+    idProgramacion: number,
+    idModulo: number,
+  ): Promise<PonderacionModulo> {
+    const { data } = await http.delete<PonderacionModulo>(
+      `/programaciones/${idProgramacion}/modulos/${idModulo}/ponderaciones`,
+    );
+    return data;
+  },
+
+  async listarUnidadesModulo(
+    idProgramacion: number,
+    idModulo: number,
+  ): Promise<UnidadDidacticaResumen[]> {
+    const { data } = await http.get<UnidadDidacticaResumen[]>(
+      `/programaciones/${idProgramacion}/modulos/${idModulo}/unidades`,
+    );
+    return data;
+  },
+
+  async crearUnidad(
+    idProgramacion: number,
+    idModulo: number,
+    payload: UnidadDidacticaSavePayload,
+  ): Promise<UnidadDidacticaDetalle> {
+    const { data } = await http.post<UnidadDidacticaDetalle>(
+      `/programaciones/${idProgramacion}/modulos/${idModulo}/unidades`,
+      payload,
+    );
+    return data;
+  },
+
+  async obtenerDetalleUnidad(idUnidad: number): Promise<UnidadDidacticaDetalle> {
+    const { data } = await http.get<UnidadDidacticaDetalle>(`/unidades/${idUnidad}`);
+    return data;
+  },
+
+  async actualizarUnidad(
+    idUnidad: number,
+    payload: UnidadDidacticaSavePayload,
+  ): Promise<UnidadDidacticaDetalle> {
+    const { data } = await http.put<UnidadDidacticaDetalle>(`/unidades/${idUnidad}`, payload);
+    return data;
+  },
+
+  async eliminarUnidad(idUnidad: number): Promise<void> {
+    await http.delete(`/unidades/${idUnidad}`);
+  },
+
+  async guardarActividadEnsenanza(
+    idUnidad: number,
+    actividadesEnsenanzaHtml: string,
+  ): Promise<UnidadDidacticaDetalle> {
+    const { data } = await http.put<UnidadDidacticaDetalle>(
+      `/unidades/${idUnidad}/actividades-ensenanza`,
+      { actividadesEnsenanzaHtml },
+    );
+    return data;
+  },
+
+  async guardarContenidosUnidad(
+    idUnidad: number,
+    bloques: ContenidoNodoSavePayload[],
+  ): Promise<UnidadDidacticaDetalle> {
+    const { data } = await http.put<UnidadDidacticaDetalle>(
+      `/unidades/${idUnidad}/contenidos`,
+      bloques,
+    );
+    return data;
+  },
+
+  async guardarInstrumentosUnidad(
+    idUnidad: number,
+    instrumentos: UnidadInstrumentoSavePayload[],
+  ): Promise<UnidadDidacticaDetalle> {
+    const { data } = await http.put<UnidadDidacticaDetalle>(
+      `/unidades/${idUnidad}/instrumentos`,
+      instrumentos,
+    );
+    return data;
   },
 };
