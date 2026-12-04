@@ -67,6 +67,7 @@ const subTabActiva = ref<SubTabUnidad>('cabecera');
 // Mapas globales por unidad del módulo para seguimiento de cobertura de CEs y RAs
 const criteriosPorUnidadMap = ref<Record<number, Set<number>>>({});
 const coberturasPorUnidadMap = ref<Record<number, Record<number, number>>>({});
+const dualPorRaMap = ref<Record<number, { dualizado: boolean; porcentajeDual: number | null }>>({});
 
 // Formularios de la unidad activa
 const formCabecera = reactive({
@@ -285,13 +286,35 @@ function obtenerCriteriosVisiblesRa(ra: ResultadoAprendizajeCatalogo): CriterioE
   );
 }
 
+const hayRasDualizadosModulo = computed(() =>
+  Object.values(dualPorRaMap.value).some((d) => d.dualizado),
+);
+
+function esRaCedidoCienPorCienFfe(idRa: number): boolean {
+  const dual = dualPorRaMap.value[idRa];
+  return Boolean(dual?.dualizado && dual.porcentajeDual !== null && Math.round(dual.porcentajeDual * 100) === 10000);
+}
+
 const rasVisibles = computed(() => {
   const todos = detalleModuloCatalogo.value?.resultadosAprendizaje ?? [];
   if (!ocultarCesCubiertos.value) {
     return todos;
   }
-  return todos.filter((ra) => obtenerCriteriosVisiblesRa(ra).length > 0);
+  return todos.filter((ra) => {
+    if (esRaCedidoCienPorCienFfe(ra.id) && contarCesSeleccionadosRa(ra) === 0) {
+      return false;
+    }
+    return obtenerCriteriosVisiblesRa(ra).length > 0;
+  });
 });
+
+const criteriosPendientesModulo = computed(() =>
+  todosCriteriosModulo.value.filter(
+    (ce) =>
+      !idsCriteriosCubiertosModulo.value.has(ce.id) &&
+      !dualPorRaMap.value[ce.raId]?.dualizado,
+  ),
+);
 
 interface InfoOtraUnidadRa {
   idUnidad: number;
@@ -571,10 +594,6 @@ const idsCriteriosCubiertosModulo = computed(() => {
   return cubiertos;
 });
 
-const criteriosPendientesModulo = computed(() =>
-  todosCriteriosModulo.value.filter((ce) => !idsCriteriosCubiertosModulo.value.has(ce.id)),
-);
-
 const sumaInstrumentosTotal = computed(() => sumaInstrumentosCentimas.value / 100);
 const esSumaInstrumentosValida = computed(
   () => instrumentosForm.value.length > 0 && sumaInstrumentosCentimas.value === 10000,
@@ -662,13 +681,28 @@ async function cargarDatosModulo(idModulo: number, idUnidadPreferida?: number): 
   limpiarSnapshots();
 
   try {
-    const [catModulo, listaUnidades] = await Promise.all([
+    const [catModulo, listaUnidades, ponderacionesMod] = await Promise.all([
       catalogosApi.obtenerModuloDetalle(idModulo),
       programacionesApi.listarUnidadesModulo(props.programacion.id, idModulo),
+      programacionesApi.obtenerPonderacionesModulo(props.programacion.id, idModulo),
     ]);
 
     detalleModuloCatalogo.value = catModulo;
     unidadesResumen.value = [...listaUnidades].sort((a, b) => a.numero - b.numero);
+
+    const mapaDual: Record<number, { dualizado: boolean; porcentajeDual: number | null }> = {};
+    for (const raPond of ponderacionesMod.resultadosAprendizaje ?? []) {
+      if (raPond.dualizado) {
+        mapaDual[raPond.idRa] = {
+          dualizado: true,
+          porcentajeDual:
+            raPond.porcentajeDual !== null && raPond.porcentajeDual !== undefined
+              ? Number(raPond.porcentajeDual)
+              : null,
+        };
+      }
+    }
+    dualPorRaMap.value = mapaDual;
 
     const detalles = await Promise.all(
       unidadesResumen.value.map((u) => programacionesApi.obtenerDetalleUnidad(u.id)),
@@ -1207,6 +1241,7 @@ async function eliminarUnidadActual(): Promise<void> {
                   <i class="bi bi-list-check me-1"></i>
                   CEs cubiertos: {{ idsCriteriosCubiertosModulo.size }} /
                   {{ todosCriteriosModulo.length }}
+                  <template v-if="hayRasDualizadosModulo"> · con FFE</template>
                 </span>
 
                 <button
@@ -1585,6 +1620,13 @@ async function eliminarUnidadActual(): Promise<void> {
                       <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                         <div class="small fw-semibold">
                           {{ ra.codigo }}: {{ ra.descripcion }}
+                          <span
+                            v-if="dualPorRaMap[ra.id]?.dualizado"
+                            class="badge bg-info text-dark ms-1"
+                            style="font-size: 0.68rem;"
+                          >
+                            FFE: {{ Number(dualPorRaMap[ra.id]!.porcentajeDual).toFixed(2) }} %
+                          </span>
                         </div>
                         <button
                           v-if="!soloLectura && obtenerCriteriosVisiblesRa(ra).length > 0"

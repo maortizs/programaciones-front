@@ -220,6 +220,8 @@ export interface RaPonderacion {
   orden: number;
   ponderacionBase: number | null;
   ponderacionEfectiva: number | null;
+  dualizado: boolean;
+  porcentajeDual: number | null;
   criterios: CePonderacion[];
 }
 
@@ -228,20 +230,25 @@ export interface PonderacionModulo {
   idModulo: number;
   moduloCodigo: string;
   moduloNombre: string;
+  horasTotales: number;
+  horasCentro: number;
   personalizable: boolean;
   personalizadaEnProgramacion: boolean;
+  tieneDualizacionEnProgramacion: boolean;
   resultadosAprendizaje: RaPonderacion[];
+}
+
+export interface RaPonderacionUpdatePayload {
+  idRa: number;
+  ponderacion: number | null;
+  dualizado: boolean;
+  porcentajeDual: number | null;
+  criterios: CePonderacionUpdatePayload[];
 }
 
 export interface CePonderacionUpdatePayload {
   idCe: number;
   ponderacion: number;
-}
-
-export interface RaPonderacionUpdatePayload {
-  idRa: number;
-  ponderacion: number;
-  criterios: CePonderacionUpdatePayload[];
 }
 
 export interface CriterioUnidad {
