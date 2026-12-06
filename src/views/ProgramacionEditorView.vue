@@ -17,14 +17,14 @@ import {
   puedeCambiarEstado,
 } from '../utils/programacionPermisos';
 
-type PestanaEditor = 'datos' | 'ranuras' | 'recursos' | 'ponderaciones' | 'unidades';
+type PestanaEditor = 'datos' | 'ponderaciones' | 'unidades' | 'ranuras' | 'recursos';
 
 const PESTANAS_VALIDAS: PestanaEditor[] = [
   'datos',
-  'ranuras',
-  'recursos',
   'ponderaciones',
   'unidades',
+  'ranuras',
+  'recursos',
 ];
 
 const route = useRoute();
@@ -138,6 +138,7 @@ async function descargarWord(borrador: boolean): Promise<void> {
     }
   } catch (err) {
     error.value = extraerMensajeErrorApi(err, 'No se pudo generar el documento Word.');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   } finally {
     descargando.value = false;
   }
@@ -318,11 +319,31 @@ onBeforeUnmount(() => {
         <li class="nav-item">
           <button
             type="button"
+            :class="['nav-link', { active: pestanaActiva === 'ponderaciones' }]"
+            @click="seleccionarPestana('ponderaciones')"
+          >
+            <i class="bi bi-percent me-1"></i>
+            2. Ponderaciones RA/CE
+          </button>
+        </li>
+        <li class="nav-item">
+          <button
+            type="button"
+            :class="['nav-link', { active: pestanaActiva === 'unidades' }]"
+            @click="seleccionarPestana('unidades')"
+          >
+            <i class="bi bi-journal-bookmark me-1"></i>
+            3. Unidades didácticas
+          </button>
+        </li>
+        <li class="nav-item">
+          <button
+            type="button"
             :class="['nav-link', { active: pestanaActiva === 'ranuras' }]"
             @click="seleccionarPestana('ranuras')"
           >
             <i class="bi bi-file-text me-1"></i>
-            2. Apartados textuales
+            4. Apartados textuales
             <span class="badge bg-secondary ms-1">
               {{ ranurasCompletadas }}/{{ programacion.ranuras.length }}
             </span>
@@ -335,28 +356,8 @@ onBeforeUnmount(() => {
             @click="seleccionarPestana('recursos')"
           >
             <i class="bi bi-book me-1"></i>
-            3. Recursos
+            5. Recursos
             <span class="badge bg-secondary ms-1">{{ programacion.recursos.length }}</span>
-          </button>
-        </li>
-        <li class="nav-item">
-          <button
-            type="button"
-            :class="['nav-link', { active: pestanaActiva === 'ponderaciones' }]"
-            @click="seleccionarPestana('ponderaciones')"
-          >
-            <i class="bi bi-percent me-1"></i>
-            4. Ponderaciones RA/CE
-          </button>
-        </li>
-        <li class="nav-item">
-          <button
-            type="button"
-            :class="['nav-link', { active: pestanaActiva === 'unidades' }]"
-            @click="seleccionarPestana('unidades')"
-          >
-            <i class="bi bi-journal-bookmark me-1"></i>
-            5. Unidades didácticas
           </button>
         </li>
       </ul>
@@ -364,22 +365,6 @@ onBeforeUnmount(() => {
       <!-- Contenido de la pestaña activa -->
       <TabDatosGenerales
         v-if="pestanaActiva === 'datos'"
-        :programacion="programacion"
-        :solo-lectura="!esEditable"
-        @actualizada="onProgramacionActualizada"
-        @cambio-pendiente="(pendiente) => (hayCambiosSinGuardar = pendiente)"
-      />
-
-      <TabRanuras
-        v-else-if="pestanaActiva === 'ranuras'"
-        :programacion="programacion"
-        :solo-lectura="!esEditable"
-        @actualizada="onProgramacionActualizada"
-        @cambio-pendiente="(pendiente) => (hayCambiosSinGuardar = pendiente)"
-      />
-
-      <TabRecursos
-        v-else-if="pestanaActiva === 'recursos'"
         :programacion="programacion"
         :solo-lectura="!esEditable"
         @actualizada="onProgramacionActualizada"
@@ -397,6 +382,22 @@ onBeforeUnmount(() => {
         v-else-if="pestanaActiva === 'unidades'"
         :programacion="programacion"
         :solo-lectura="!esEditable"
+        @cambio-pendiente="(pendiente) => (hayCambiosSinGuardar = pendiente)"
+      />
+
+      <TabRanuras
+        v-else-if="pestanaActiva === 'ranuras'"
+        :programacion="programacion"
+        :solo-lectura="!esEditable"
+        @actualizada="onProgramacionActualizada"
+        @cambio-pendiente="(pendiente) => (hayCambiosSinGuardar = pendiente)"
+      />
+
+      <TabRecursos
+        v-else-if="pestanaActiva === 'recursos'"
+        :programacion="programacion"
+        :solo-lectura="!esEditable"
+        @actualizada="onProgramacionActualizada"
         @cambio-pendiente="(pendiente) => (hayCambiosSinGuardar = pendiente)"
       />
 

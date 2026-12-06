@@ -37,7 +37,7 @@ const modalBodyRef = ref<HTMLElement | null>(null);
 
 interface ModuloSeleccionadoForm {
   seleccionado: boolean;
-  orden: number;
+  orden: number | null;
   horasSemanales: number | null;
   horasCentro: number | null;
 }
@@ -246,14 +246,14 @@ watch(
 
       const previo = modulosForm.value;
       const actualizado: Record<number, ModuloSeleccionadoForm> = {};
-      ordenados.forEach((mod, idx) => {
+      for (const mod of ordenados) {
         actualizado[mod.id] = previo[mod.id] ?? {
           seleccionado: false,
-          orden: idx + 1,
+          orden: null,
           horasSemanales: null,
           horasCentro: mod.horasTotales ?? null,
         };
-      });
+      }
       modulosForm.value = actualizado;
     } catch (err) {
       error.value = extraerMensajeErrorApi(
@@ -265,6 +265,42 @@ watch(
     }
   },
 );
+
+function calcularSiguienteOrden(): number {
+  let maxOrden = 0;
+  for (const fila of Object.values(modulosForm.value)) {
+    if (fila.seleccionado && fila.orden !== null && fila.orden > maxOrden) {
+      maxOrden = fila.orden;
+    }
+  }
+  return maxOrden + 1;
+}
+
+function alCambiarSeleccionModulo(idModulo: number): void {
+  const fila = modulosForm.value[idModulo];
+  if (!fila) return;
+  if (fila.seleccionado) {
+    if (fila.orden === null || fila.orden < 1) {
+      fila.orden = calcularSiguienteOrden();
+    }
+  } else {
+    fila.orden = null;
+  }
+}
+
+function calcularHorasFfe(mod: ModuloResumenCatalogo): number {
+  const fila = modulosForm.value[mod.id];
+  const totales = mod.horasTotales ?? 0;
+  if (
+    !fila ||
+    fila.horasCentro === null ||
+    (fila.horasCentro as unknown) === '' ||
+    Number.isNaN(Number(fila.horasCentro))
+  ) {
+    return 0;
+  }
+  return Math.max(0, totales - Number(fila.horasCentro));
+}
 
 const modulosFiltradosPorCurso = computed(() =>
   modulosDisponibles.value.filter((m) => m.curso === form.curso),
@@ -346,19 +382,77 @@ async function guardar(): Promise<void> {
     notaMaxFallaPayload = Math.round(notaMax * 100) / 100;
   }
 
-  const modulosSeleccionados: ProgramacionModuloSave[] = modulosDisponibles.value
-    .filter((m) => modulosForm.value[m.id]?.seleccionado)
-    .map((m, index) => {
+  const seleccionadosRaw = modulosDisponibles.value.filter(
+    (m) => modulosForm.value[m.id]?.seleccionado,
+  );
+  const ordenesUsados = new Set<number>();
+
+  for (const mod of seleccionadosRaw) {
+    const datos = modulosForm.value[mod.id]!;
+    const ordenNum = Number(datos.orden);
+    if (
+      datos.orden === null ||
+      (datos.orden as unknown) === '' ||
+      !Number.isInteger(ordenNum) ||
+      ordenNum < 1
+    ) {
+      await mostrarErrorFormulario(
+        `El orden del módulo ${mod.codigo} debe ser un entero mayor o igual que 1.`,
+      );
+      return;
+    }
+    if (ordenesUsados.has(ordenNum)) {
+      await mostrarErrorFormulario(
+        `El número de orden ${ordenNum} está repetido entre los módulos seleccionados.`,
+      );
+      return;
+    }
+    ordenesUsados.add(ordenNum);
+
+    if (
+      datos.horasSemanales !== null &&
+      (datos.horasSemanales as unknown) !== '' &&
+      (Number.isNaN(Number(datos.horasSemanales)) || Number(datos.horasSemanales) < 0)
+    ) {
+      await mostrarErrorFormulario(
+        `Las horas semanales del módulo ${mod.codigo} no pueden ser negativas.`,
+      );
+      return;
+    }
+
+    if (datos.horasCentro !== null && (datos.horasCentro as unknown) !== '') {
+      const hCentro = Number(datos.horasCentro);
+      if (Number.isNaN(hCentro) || hCentro < 0) {
+        await mostrarErrorFormulario(
+          `Las horas en el centro del módulo ${mod.codigo} no pueden ser negativas.`,
+        );
+        return;
+      }
+      if (mod.horasTotales !== null && mod.horasTotales !== undefined && hCentro > mod.horasTotales) {
+        await mostrarErrorFormulario(
+          `Las horas en el centro del módulo ${mod.codigo} (${hCentro} h) no pueden superar las horas totales del módulo (${mod.horasTotales} h).`,
+        );
+        return;
+      }
+    }
+  }
+
+  const modulosSeleccionados: ProgramacionModuloSave[] = seleccionadosRaw
+    .map((m) => {
       const datos = modulosForm.value[m.id]!;
       return {
         idModulo: m.id,
-        orden: datos.orden && datos.orden >= 1 ? datos.orden : index + 1,
+        orden: Number(datos.orden),
         horasSemanales:
-          datos.horasSemanales !== null && datos.horasSemanales !== undefined && !Number.isNaN(datos.horasSemanales)
+          datos.horasSemanales !== null &&
+          (datos.horasSemanales as unknown) !== '' &&
+          !Number.isNaN(Number(datos.horasSemanales))
             ? Number(datos.horasSemanales)
             : null,
         horasCentro:
-          datos.horasCentro !== null && datos.horasCentro !== undefined && !Number.isNaN(datos.horasCentro)
+          datos.horasCentro !== null &&
+          (datos.horasCentro as unknown) !== '' &&
+          !Number.isNaN(Number(datos.horasCentro))
             ? Number(datos.horasCentro)
             : null,
       };
@@ -708,58 +802,80 @@ onMounted(cargarDatosIniciales);
                       <tr>
                         <th style="width: 36px;"></th>
                         <th>Módulo</th>
-                        <th style="width: 85px;">Orden</th>
-                        <th style="width: 115px;">H. Semanales</th>
-                        <th style="width: 110px;">H. Centro</th>
+                        <th style="width: 75px;">Orden</th>
+                        <th style="width: 90px;" class="text-end">H. Módulo</th>
+                        <th style="width: 100px;">H. Sem.</th>
+                        <th style="width: 100px;">H. Centro</th>
+                        <th style="width: 85px;" class="text-end">H. FFE</th>
                       </tr>
                     </thead>
                     <tbody class="small">
-                      <tr
+                      <template
                         v-for="mod in [...modulosFiltradosPorCurso, ...otrosModulosDisponibles]"
                         :key="mod.id"
-                        :class="{ 'table-warning': modulosForm[mod.id]?.seleccionado }"
                       >
-                        <td class="text-center">
-                          <input
-                            v-model="modulosForm[mod.id].seleccionado"
-                            class="form-check-input"
-                            type="checkbox"
-                          />
-                        </td>
-                        <td>
-                          <span class="badge bg-secondary me-1">{{ mod.curso }}º</span>
-                          <strong>{{ mod.codigo }}</strong> — {{ mod.nombre }}
-                          <span v-if="mod.variante" class="text-muted">({{ mod.variante }})</span>
-                        </td>
-                        <td>
-                          <input
-                            v-model.number="modulosForm[mod.id].orden"
-                            type="number"
-                            min="1"
-                            class="form-control form-control-sm"
-                            :disabled="!modulosForm[mod.id]?.seleccionado"
-                          />
-                        </td>
-                        <td>
-                          <input
-                            v-model.number="modulosForm[mod.id].horasSemanales"
-                            type="number"
-                            step="0.5"
-                            min="0"
-                            class="form-control form-control-sm"
-                            :disabled="!modulosForm[mod.id]?.seleccionado"
-                          />
-                        </td>
-                        <td>
-                          <input
-                            v-model.number="modulosForm[mod.id].horasCentro"
-                            type="number"
-                            min="0"
-                            class="form-control form-control-sm"
-                            :disabled="!modulosForm[mod.id]?.seleccionado"
-                          />
-                        </td>
-                      </tr>
+                        <tr
+                          v-if="modulosForm[mod.id]"
+                          :class="{ 'table-warning': modulosForm[mod.id]!.seleccionado }"
+                        >
+                          <td class="text-center">
+                            <input
+                              v-model="modulosForm[mod.id]!.seleccionado"
+                              class="form-check-input"
+                              type="checkbox"
+                              @change="alCambiarSeleccionModulo(mod.id)"
+                            />
+                          </td>
+                          <td>
+                            <span class="badge bg-secondary me-1">{{ mod.curso }}º</span>
+                            <strong>{{ mod.codigo }}</strong> — {{ mod.nombre }}
+                            <span v-if="mod.variante" class="text-muted">({{ mod.variante }})</span>
+                          </td>
+                          <td>
+                            <input
+                              v-model.number="modulosForm[mod.id]!.orden"
+                              type="number"
+                              min="1"
+                              class="form-control form-control-sm"
+                              :disabled="!modulosForm[mod.id]!.seleccionado"
+                            />
+                          </td>
+                          <td class="text-end text-muted fw-semibold">
+                            {{ mod.horasTotales }} h
+                          </td>
+                          <td>
+                            <input
+                              v-model.number="modulosForm[mod.id]!.horasSemanales"
+                              type="number"
+                              step="0.5"
+                              min="0"
+                              class="form-control form-control-sm"
+                              :disabled="!modulosForm[mod.id]!.seleccionado"
+                            />
+                          </td>
+                          <td>
+                            <input
+                              v-model.number="modulosForm[mod.id]!.horasCentro"
+                              type="number"
+                              min="0"
+                              :max="mod.horasTotales ?? undefined"
+                              class="form-control form-control-sm"
+                              :disabled="!modulosForm[mod.id]!.seleccionado"
+                            />
+                          </td>
+                          <td class="text-end">
+                            <span
+                              :class="
+                                calcularHorasFfe(mod) > 0
+                                  ? 'fw-semibold text-primary'
+                                  : 'text-muted'
+                              "
+                            >
+                              {{ calcularHorasFfe(mod) }} h
+                            </span>
+                          </td>
+                        </tr>
+                      </template>
                     </tbody>
                   </table>
                 </div>

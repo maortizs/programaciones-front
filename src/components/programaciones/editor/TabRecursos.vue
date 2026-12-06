@@ -205,6 +205,10 @@ function quitarRecurso(idRecurso: number): void {
   asignados.value = asignados.value.filter((a) => a.idRecurso !== idRecurso);
 }
 
+function desplazarArriba(): void {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function descartarCambios(): void {
   if (props.soloLectura || !hayCambios.value) return;
   const confirmar = window.confirm(
@@ -260,6 +264,7 @@ async function crearYAsignarRecurso(): Promise<void> {
 
     mostrarModalNuevo.value = false;
     mensajeExito.value = `Recurso específico «${formNuevo.nombre.trim()}» añadido a la programación.`;
+    desplazarArriba();
     emit('actualizada', actualizada);
   } catch (err) {
     errorModal.value = extraerMensajeErrorApi(
@@ -287,9 +292,11 @@ async function guardarRecursos(): Promise<void> {
     snapshotGuardado.value = serializarEstadoActual();
     emit('cambioPendiente', false);
     mensajeExito.value = 'Recursos de la programación guardados correctamente.';
+    desplazarArriba();
     emit('actualizada', actualizada);
   } catch (err) {
     error.value = extraerMensajeErrorApi(err, 'No se pudieron guardar los recursos.');
+    desplazarArriba();
   } finally {
     guardando.value = false;
   }

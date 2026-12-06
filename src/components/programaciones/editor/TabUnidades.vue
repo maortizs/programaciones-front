@@ -130,6 +130,10 @@ function extraerTextoDirectoElementoLi(li: Element): string {
   return texto.replace(/\s+/g, ' ').trim();
 }
 
+function desplazarArriba(): void {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 function extraerSubitemsPlanos(listaEl: Element): string[] {
   const resultado: string[] = [];
   for (const li of Array.from(listaEl.children)) {
@@ -1079,6 +1083,7 @@ async function guardarUnidadCompleta(): Promise<void> {
     if (validacion.subTabDestino) {
       subTabActiva.value = validacion.subTabDestino;
     }
+    desplazarArriba();
     return;
   }
 
@@ -1144,8 +1149,10 @@ async function guardarUnidadCompleta(): Promise<void> {
     mensajeExito.value = eraCreacion
       ? 'Unidad didáctica creada correctamente.'
       : 'Todos los cambios de la unidad didáctica se han guardado correctamente.';
+    desplazarArriba();
   } catch (err) {
     error.value = extraerMensajeErrorApi(err, 'No se pudo guardar la unidad didáctica.');
+    desplazarArriba();
   } finally {
     guardandoTodo.value = false;
   }
@@ -1166,9 +1173,11 @@ async function eliminarUnidadActual(): Promise<void> {
   try {
     await programacionesApi.eliminarUnidad(unidadActiva.value.id);
     mensajeExito.value = 'Unidad didáctica eliminada correctamente.';
+    desplazarArriba();
     await cargarDatosModulo(idModuloSeleccionado.value);
   } catch (err) {
     error.value = extraerMensajeErrorApi(err, 'No se pudo eliminar la unidad didáctica.');
+    desplazarArriba();
   } finally {
     eliminando.value = false;
   }

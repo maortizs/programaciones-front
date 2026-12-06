@@ -95,6 +95,10 @@ function serializarEstadoActual(): string {
   return JSON.stringify(normalizado);
 }
 
+function desplazarArriba(): void {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 const hayCambios = computed(
   () =>
     !props.soloLectura &&
@@ -313,6 +317,7 @@ async function guardarPonderaciones(): Promise<void> {
   const errorValidacion = validarFormulario();
   if (errorValidacion) {
     error.value = errorValidacion;
+    desplazarArriba();
     return;
   }
 
@@ -337,8 +342,10 @@ async function guardarPonderaciones(): Promise<void> {
     aplicarDatosModulo(actualizada);
     emit('cambioPendiente', false);
     mensajeExito.value = 'Ponderaciones y cesión a FFE guardadas correctamente.';
+    desplazarArriba();
   } catch (err) {
     error.value = extraerMensajeErrorApi(err, 'No se pudieron guardar los cambios.');
+    desplazarArriba();
   } finally {
     guardando.value = false;
   }
@@ -364,11 +371,13 @@ async function restaurarPorDefecto(): Promise<void> {
     aplicarDatosModulo(actualizada);
     emit('cambioPendiente', false);
     mensajeExito.value = 'Se han restaurado las ponderaciones oficiales del departamento.';
+    desplazarArriba();
   } catch (err) {
     error.value = extraerMensajeErrorApi(
       err,
       'No se pudieron restaurar las ponderaciones por defecto.',
     );
+    desplazarArriba();
   } finally {
     restaurando.value = false;
   }

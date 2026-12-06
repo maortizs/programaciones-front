@@ -71,6 +71,10 @@ function serializarEstadoActual(): string {
   return JSON.stringify(construirPayloadDesdeFormulario());
 }
 
+function desplazarArriba(): void {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 const hayCambios = computed(
   () =>
     !props.soloLectura &&
@@ -232,9 +236,11 @@ async function guardarRanuras(): Promise<void> {
     snapshotGuardado.value = serializarEstadoActual();
     emit('cambioPendiente', false);
     mensajeExito.value = 'Apartados textuales guardados correctamente.';
+    desplazarArriba();
     emit('actualizada', actualizada);
   } catch (err) {
     error.value = extraerMensajeErrorApi(err, 'No se pudieron guardar los apartados textuales.');
+    desplazarArriba();
   } finally {
     guardando.value = false;
   }
