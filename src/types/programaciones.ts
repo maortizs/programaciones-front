@@ -6,6 +6,8 @@ import type {
 
 export type EstadoProgramacion = 'BORRADOR' | 'REVISION' | 'APROBADA' | 'DEFINITIVA';
 
+export type ModoBloqueMoodle = 'UNIFICADO' | 'SEPARADO';
+
 export interface ProgramacionResumen {
   id: number;
   titulo: string;

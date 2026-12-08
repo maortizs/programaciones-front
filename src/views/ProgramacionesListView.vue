@@ -5,6 +5,7 @@ import { catalogosApi } from '../api/catalogos';
 import { extraerMensajeErrorApi, programacionesApi } from '../api/programaciones';
 import CambiarEstadoModal from '../components/programaciones/CambiarEstadoModal.vue';
 import ClonarProgramacionModal from '../components/programaciones/ClonarProgramacionModal.vue';
+import ExportarMoodleModal from '../components/programaciones/ExportarMoodleModal.vue';
 import NuevaProgramacionModal from '../components/programaciones/NuevaProgramacionModal.vue';
 import { useAuthStore } from '../stores/auth';
 import type {
@@ -49,6 +50,7 @@ const filtros = reactive<ProgramacionFiltros>({
 const mostrarModalNueva = ref(false);
 const programacionParaClonar = ref<ProgramacionResumen | null>(null);
 const programacionParaEstado = ref<ProgramacionResumen | null>(null);
+const exportacionMoodle = ref<{ programacion: ProgramacionResumen; borrador: boolean } | null>(null);
 
 const hayFiltrosActivos = computed(() =>
   Boolean(
@@ -239,7 +241,7 @@ onMounted(async () => {
       <div>
         <h1 class="h4 fw-bold mb-1">Programaciones Didácticas</h1>
         <p class="text-muted small mb-0">
-          Gestión, revisión y exportación a Word de las programaciones del departamento.
+          Gestión, revisión y exportación a Word y Moodle de las programaciones del departamento.
         </p>
       </div>
 
@@ -469,6 +471,26 @@ onMounted(async () => {
                 </button>
 
                 <button
+                  v-if="mostrarDescargaOficial(prog.estado)"
+                  type="button"
+                  class="btn btn-outline-primary btn-sm"
+                  title="Calificador Moodle oficial (.mbz)"
+                  @click="exportacionMoodle = { programacion: prog, borrador: false }"
+                >
+                  <i class="bi bi-mortarboard"></i>
+                </button>
+
+                <button
+                  v-if="mostrarDescargaBorrador(prog.estado)"
+                  type="button"
+                  class="btn btn-outline-secondary btn-sm"
+                  title="Calificador Moodle borrador (.mbz)"
+                  @click="exportacionMoodle = { programacion: prog, borrador: true }"
+                >
+                  <i class="bi bi-mortarboard"></i>
+                </button>
+
+                <button
                   v-if="esProgramacionEliminable(prog.estado)"
                   type="button"
                   class="btn btn-outline-danger btn-sm"
@@ -626,6 +648,26 @@ onMounted(async () => {
                     </button>
 
                     <button
+                      v-if="mostrarDescargaOficial(prog.estado)"
+                      type="button"
+                      class="btn btn-outline-primary"
+                      title="Descargar calificador Moodle oficial (.mbz)"
+                      @click="exportacionMoodle = { programacion: prog, borrador: false }"
+                    >
+                      <i class="bi bi-mortarboard"></i>
+                    </button>
+
+                    <button
+                      v-if="mostrarDescargaBorrador(prog.estado)"
+                      type="button"
+                      class="btn btn-outline-secondary"
+                      title="Descargar calificador Moodle borrador (.mbz)"
+                      @click="exportacionMoodle = { programacion: prog, borrador: true }"
+                    >
+                      <i class="bi bi-mortarboard"></i>
+                    </button>
+
+                    <button
                       v-if="esProgramacionEliminable(prog.estado)"
                       type="button"
                       class="btn btn-outline-danger"
@@ -662,6 +704,13 @@ onMounted(async () => {
       :programacion="programacionParaEstado"
       @cerrar="programacionParaEstado = null"
       @actualizada="(p) => onEstadoActualizado(p.titulo, p.estado)"
+    />
+
+    <ExportarMoodleModal
+      v-if="exportacionMoodle"
+      :programacion="exportacionMoodle.programacion"
+      :borrador="exportacionMoodle.borrador"
+      @cerrar="exportacionMoodle = null"
     />
   </div>
 </template>

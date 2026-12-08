@@ -592,7 +592,7 @@ async function guardarCambios(): Promise<void> {
             <label class="form-label small fw-semibold text-muted mb-1">Centro educativo</label>
             <input
               type="text"
-              class="form-control form-control-sm bg-light"
+              class="form-control form-control-sm"
               :value="`${programacion.nombreCentro} (${programacion.codigoCentro})`"
               readonly
               disabled
@@ -602,7 +602,7 @@ async function guardarCambios(): Promise<void> {
             <label class="form-label small fw-semibold text-muted mb-1">Departamento</label>
             <input
               type="text"
-              class="form-control form-control-sm bg-light"
+              class="form-control form-control-sm"
               :value="programacion.nombreDepartamento"
               readonly
               disabled

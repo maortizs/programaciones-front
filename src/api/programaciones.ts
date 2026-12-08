@@ -1,5 +1,6 @@
 import axios from 'axios';
 import type {
+  ModoBloqueMoodle,
   ProgramacionClonarPayload,
   ProgramacionCreatePayload,
   ProgramacionDetalle,
@@ -29,6 +30,31 @@ function dispararDescargaBlob(blob: Blob, nombreArchivo: string): void {
   enlace.click();
   enlace.remove();
   window.URL.revokeObjectURL(url);
+}
+
+function extraerNombreArchivoDescarga(
+  contentDisposition: string | undefined,
+  respaldo: string,
+): string {
+  if (!contentDisposition) {
+    return respaldo;
+  }
+
+  const utf8Match = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1].trim());
+    } catch {
+      return utf8Match[1].trim();
+    }
+  }
+
+  const plainMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
+  if (plainMatch?.[1]) {
+    return plainMatch[1].trim();
+  }
+
+  return respaldo;
 }
 
 export function extraerMensajeErrorApi(error: unknown, respaldo: string): string {
@@ -150,6 +176,54 @@ export const programacionesApi = {
       responseType: 'blob',
     });
     dispararDescargaBlob(data, nombreArchivo);
+  },
+
+  async descargarCalificadorMoodle(
+    id: number,
+    opciones: {
+      excluirVacias: boolean;
+      modoBloque: ModoBloqueMoodle;
+      borrador: boolean;
+      nombreRespaldo?: string;
+    },
+  ): Promise<void> {
+    const ruta = opciones.borrador
+      ? `/programaciones/${id}/export/moodle/borrador`
+      : `/programaciones/${id}/export/moodle`;
+
+    const respaldo =
+      opciones.nombreRespaldo ??
+      (opciones.modoBloque === 'SEPARADO'
+        ? `calificadores-moodle-${id}.zip`
+        : `calificador-moodle-${id}.mbz`);
+
+    try {
+      const response = await http.get<Blob>(ruta, {
+        params: {
+          excluirVacias: opciones.excluirVacias,
+          modoBloque: opciones.modoBloque,
+        },
+        responseType: 'blob',
+      });
+
+      const disposition = response.headers['content-disposition'] as string | undefined;
+      const nombreArchivo = extraerNombreArchivoDescarga(disposition, respaldo);
+      dispararDescargaBlob(response.data, nombreArchivo);
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.data instanceof Blob) {
+        const texto = await err.response.data.text();
+        try {
+          const json = JSON.parse(texto) as { message?: string; detail?: string };
+          throw new Error(json.message || json.detail || texto);
+        } catch (parseErr) {
+          if (parseErr instanceof Error && parseErr.message !== texto) {
+            throw parseErr;
+          }
+          throw new Error(texto || 'No se pudo generar el calificador de Moodle.');
+        }
+      }
+      throw err;
+    }
   },
 
   async obtenerPonderacionesModulo(

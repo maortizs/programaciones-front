@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { extraerMensajeErrorApi, programacionesApi } from '../api/programaciones';
 import CambiarEstadoModal from '../components/programaciones/CambiarEstadoModal.vue';
+import ExportarMoodleModal from '../components/programaciones/ExportarMoodleModal.vue';
 import TabDatosGenerales from '../components/programaciones/editor/TabDatosGenerales.vue';
 import TabPonderaciones from '../components/programaciones/editor/TabPonderaciones.vue';
 import TabRanuras from '../components/programaciones/editor/TabRanuras.vue';
@@ -39,6 +40,7 @@ const hayCambiosSinGuardar = ref(false);
 
 const programacion = ref<ProgramacionDetalle | null>(null);
 const mostrarModalEstado = ref(false);
+const modoExportacionMoodle = ref<'OFICIAL' | 'BORRADOR' | null>(null);
 
 const idProgramacion = computed(() => Number(route.params.id));
 
@@ -265,6 +267,26 @@ onBeforeUnmount(() => {
                 <i v-else class="bi bi-file-earmark-text me-1"></i>
                 Word borrador
               </button>
+
+              <button
+                v-if="mostrarDescargaOficial(programacion.estado)"
+                type="button"
+                class="btn btn-outline-primary btn-sm"
+                @click="modoExportacionMoodle = 'OFICIAL'"
+              >
+                <i class="bi bi-mortarboard me-1"></i>
+                Moodle oficial
+              </button>
+
+              <button
+                v-if="mostrarDescargaBorrador(programacion.estado)"
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                @click="modoExportacionMoodle = 'BORRADOR'"
+              >
+                <i class="bi bi-mortarboard me-1"></i>
+                Moodle borrador
+              </button>
             </div>
           </div>
 
@@ -407,6 +429,14 @@ onBeforeUnmount(() => {
         :programacion="programacion"
         @cerrar="mostrarModalEstado = false"
         @actualizada="onEstadoActualizado"
+      />
+
+      <!-- Modal exportación calificador Moodle -->
+      <ExportarMoodleModal
+        v-if="modoExportacionMoodle"
+        :programacion="programacion"
+        :borrador="modoExportacionMoodle === 'BORRADOR'"
+        @cerrar="modoExportacionMoodle = null"
       />
     </template>
   </div>

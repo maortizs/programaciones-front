@@ -1463,11 +1463,11 @@ async function eliminarUnidadActual(): Promise<void> {
 
             <div class="card-body p-3">
               <!-- Sub-pestañas de la unidad (accesibles tanto en alta como en edición) -->
-              <ul class="nav nav-pills nav-fill bg-light rounded p-1 mb-3 small">
+              <ul class="nav nav-pills subtabs-unidad bg-light rounded p-1 mb-3 small">
                 <li class="nav-item">
                   <button
                     type="button"
-                    :class="['nav-link py-1', { active: subTabActiva === 'cabecera' }]"
+                    :class="['nav-link py-1 w-100', { active: subTabActiva === 'cabecera' }]"
                     @click="subTabActiva = 'cabecera'"
                   >
                     1. Datos y CEs
@@ -1477,7 +1477,7 @@ async function eliminarUnidadActual(): Promise<void> {
                 <li class="nav-item">
                   <button
                     type="button"
-                    :class="['nav-link py-1', { active: subTabActiva === 'contenidos' }]"
+                    :class="['nav-link py-1 w-100', { active: subTabActiva === 'contenidos' }]"
                     @click="subTabActiva = 'contenidos'"
                   >
                     2. Contenidos ({{ totalBloquesContenidos }})
@@ -1487,7 +1487,7 @@ async function eliminarUnidadActual(): Promise<void> {
                 <li class="nav-item">
                   <button
                     type="button"
-                    :class="['nav-link py-1', { active: subTabActiva === 'actividades' }]"
+                    :class="['nav-link py-1 w-100', { active: subTabActiva === 'actividades' }]"
                     @click="subTabActiva = 'actividades'"
                   >
                     3. Actividades
@@ -1497,7 +1497,7 @@ async function eliminarUnidadActual(): Promise<void> {
                 <li class="nav-item">
                   <button
                     type="button"
-                    :class="['nav-link py-1', { active: subTabActiva === 'instrumentos' }]"
+                    :class="['nav-link py-1 w-100', { active: subTabActiva === 'instrumentos' }]"
                     @click="subTabActiva = 'instrumentos'"
                   >
                     4. Instrumentos
@@ -1989,3 +1989,28 @@ async function eliminarUnidadActual(): Promise<void> {
     </template>
   </div>
 </template>
+
+<style scoped>
+.subtabs-unidad {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+@media (min-width: 576px) {
+  .subtabs-unidad {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.subtabs-unidad .nav-item {
+  display: flex;
+}
+
+.subtabs-unidad .nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+</style>

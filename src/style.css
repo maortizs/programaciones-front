@@ -8,25 +8,65 @@
   --cdr-amarillo-rgb: 244, 180, 0;
   --cdr-amarillo-oscuro: #d99b00;
   --cdr-crema: #e8e7dc;
+  --cdr-fondo-pagina: #ecebe2;
   --cdr-blanco-roto: #f5f5f2;
+  --cdr-superficie-aux: #e7e6dd;
   --cdr-texto: #183a3a;
 
   /* Adaptación de variables globales de Bootstrap 5 */
   --bs-primary: var(--cdr-verde-principal);
   --bs-primary-rgb: var(--cdr-verde-principal-rgb);
-  --bs-body-bg: var(--cdr-blanco-roto);
+  --bs-light: var(--cdr-superficie-aux);
+  --bs-light-rgb: 231, 230, 221;
+  --bs-body-bg: var(--cdr-fondo-pagina);
   --bs-body-color: var(--cdr-texto);
   --bs-link-color: var(--cdr-verde-principal);
   --bs-link-color-rgb: var(--cdr-verde-principal-rgb);
   --bs-link-hover-color: var(--cdr-verde-secundario);
   --bs-link-hover-color-rgb: var(--cdr-verde-secundario-rgb);
-  --bs-border-color: #dcdbd0;
+  --bs-border-color: #d6d5ca;
 }
 
 html,
 body {
   min-height: 100vh;
+  background-color: var(--cdr-fondo-pagina);
+  color: var(--cdr-texto);
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Jerarquía de superficies: tarjetas en blanco roto sobre lienzo crema suave */
+.card {
+  --bs-card-bg: var(--cdr-blanco-roto);
+  --bs-card-border-color: #dad9ce;
   background-color: var(--cdr-blanco-roto);
+}
+
+.modal-content {
+  --bs-modal-bg: var(--cdr-blanco-roto);
+  background-color: var(--cdr-blanco-roto);
+}
+
+.bg-light {
+  background-color: var(--cdr-superficie-aux) !important;
+}
+
+/* Tablas y cabeceras */
+.table {
+  --bs-table-bg: var(--cdr-blanco-roto);
+  --bs-table-striped-bg: #efeee8;
+  --bs-table-hover-bg: #e9ecea;
+  --bs-table-border-color: #dad9ce;
+  color: var(--cdr-texto);
+}
+
+.table-light {
+  --bs-table-bg: var(--cdr-superficie-aux);
+  --bs-table-color: var(--cdr-texto);
+  --bs-table-border-color: #cfcec2;
   color: var(--cdr-texto);
 }
 
@@ -43,8 +83,8 @@ body {
   --bs-btn-active-bg: #0c3830;
   --bs-btn-active-border-color: #0c3830;
   --bs-btn-disabled-color: #ffffff;
-  --bs-btn-disabled-bg: var(--cdr-verde-principal);
-  --bs-btn-disabled-border-color: var(--cdr-verde-principal);
+  --bs-btn-disabled-bg: #7a9690;
+  --bs-btn-disabled-border-color: #7a9690;
 }
 
 .btn-outline-primary {
@@ -57,8 +97,8 @@ body {
   --bs-btn-active-color: #ffffff;
   --bs-btn-active-bg: var(--cdr-verde-secundario);
   --bs-btn-active-border-color: var(--cdr-verde-secundario);
-  --bs-btn-disabled-color: var(--cdr-verde-principal);
-  --bs-btn-disabled-border-color: var(--cdr-verde-principal);
+  --bs-btn-disabled-color: #7a9690;
+  --bs-btn-disabled-border-color: #7a9690;
 }
 
 /* Botón de acento amarillo corporativo */
@@ -76,11 +116,65 @@ body {
   font-weight: 600;
 }
 
-/* Estados activos y focos de formularios */
+/* Formularios: editables en blanco puro, bloqueados en tono apagado */
+.form-control,
+.form-select {
+  background-color: #ffffff;
+  border-color: #b4bab2;
+  color: var(--cdr-texto);
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out, background-color 0.15s ease-in-out;
+}
+
+.form-control::placeholder {
+  color: #7d8d8d;
+  opacity: 1;
+}
+
+.form-control:hover:not(:disabled):not([readonly]),
+.form-select:hover:not(:disabled) {
+  border-color: var(--cdr-verde-secundario);
+}
+
 .form-control:focus,
 .form-select:focus {
+  background-color: #ffffff;
   border-color: var(--cdr-verde-secundario);
-  box-shadow: 0 0 0 0.25rem rgba(17, 76, 65, 0.18);
+  box-shadow: 0 0 0 0.22rem rgba(17, 76, 65, 0.18);
+}
+
+.form-control:disabled,
+.form-control[readonly],
+.form-select:disabled,
+.form-control:disabled.bg-light,
+.form-control[readonly].bg-light,
+.form-select:disabled.bg-light {
+  background-color: #e3e3db !important;
+  border-color: #cfcec2;
+  color: #526666;
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.input-group-text {
+  background-color: var(--cdr-superficie-aux);
+  border-color: #b4bab2;
+  color: var(--cdr-texto);
+}
+
+/* Checkboxes, radios e interruptores (switches) con alto contraste */
+.form-check-input {
+  background-color: #ffffff;
+  border: 1.5px solid #76827c;
+  cursor: pointer;
+}
+
+.form-check-input:hover:not(:disabled) {
+  border-color: var(--cdr-verde-principal);
+}
+
+.form-check-input:focus {
+  border-color: var(--cdr-verde-secundario);
+  box-shadow: 0 0 0 0.2rem rgba(17, 76, 65, 0.2);
 }
 
 .form-check-input:checked {
@@ -88,19 +182,83 @@ body {
   border-color: var(--cdr-verde-principal);
 }
 
+.form-switch .form-check-input:not(:checked) {
+  background-color: #e2e4df;
+  border-color: #76827c;
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%234d5c57'/%3e%3c/svg%3e");
+}
+
+.form-switch .form-check-input:checked {
+  background-color: var(--cdr-verde-principal);
+  border-color: var(--cdr-verde-principal);
+  --bs-form-switch-bg: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23ffffff'/%3e%3c/svg%3e");
+}
+
+.form-check-input:disabled {
+  cursor: not-allowed;
+}
+
+.form-check-input:disabled:not(:checked) {
+  background-color: #dcdcd4;
+  border-color: #b4b6ae;
+  opacity: 0.75;
+}
+
+.form-check-input:checked:disabled {
+  background-color: #5b827a;
+  border-color: #5b827a;
+  opacity: 0.85;
+}
+
+.form-check-input:disabled ~ .form-check-label,
+.form-check-input[disabled] ~ .form-check-label {
+  color: var(--cdr-texto);
+  opacity: 0.85;
+}
+
+/* Superficie estándar para campos informativos no editables (no inputs) */
+.campo-solo-lectura {
+  background-color: #e3e3db !important;
+  border: 1px solid #cfcec2 !important;
+  color: #526666;
+  border-radius: var(--bs-border-radius-sm, 0.25rem);
+  padding: 0.35rem 0.6rem;
+}
+
 .nav-pills .nav-link.active,
 .nav-pills .show > .nav-link {
   background-color: var(--cdr-verde-principal);
 }
 
+.nav-tabs {
+  border-bottom: 1px solid #bfbeb2;
+  gap: 0.25rem;
+}
+
 .nav-tabs .nav-link {
   color: var(--cdr-texto);
+  background-color: #e3e2d8;
+  border: 1px solid #c5c4b8;
+  border-bottom-color: #bfbeb2;
+  border-top-left-radius: 0.45rem;
+  border-top-right-radius: 0.45rem;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.nav-tabs .nav-link:hover:not(.active) {
+  color: var(--cdr-verde-principal);
+  background-color: #ecebe3;
+  border-color: #aeb5ad;
+  border-bottom-color: #bfbeb2;
 }
 
 .nav-tabs .nav-link.active {
   color: var(--cdr-verde-principal);
-  font-weight: 600;
-  border-bottom-color: var(--cdr-verde-principal);
+  font-weight: 700;
+  background-color: var(--cdr-blanco-roto);
+  border-color: #b4bab2;
+  border-top: 3px solid var(--cdr-verde-principal);
+  border-bottom-color: var(--cdr-blanco-roto);
 }
 
 /* Utilidades de superficie corporativa */
@@ -114,6 +272,7 @@ body {
 }
 
 .badge-cdr-accent {
-  background-color: var(--cdr-amarillo);
+  background-color: #fae8b4;
   color: var(--cdr-texto);
+  border: 1px solid #dfc06b;
 }
